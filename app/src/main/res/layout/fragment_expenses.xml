@@ -25,7 +25,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Shared expenses"
+                    android:text="Financial Dashboard"
                     android:textColor="@color/dark_navy"
                     android:textSize="24sp"
                     android:textStyle="bold" />
@@ -33,53 +33,39 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Stay on top of your shared living costs."
+                    android:text="Track rent, shared bills, and balances."
                     android:textColor="@color/slate"
                     android:textSize="14sp"
                     android:layout_marginTop="2dp" />
             </LinearLayout>
 
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+            <ImageView
+                android:id="@+id/btnHistory"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
                 android:layout_alignParentEnd="true"
                 android:layout_centerVertical="true"
-                android:orientation="horizontal">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnSetReminder"
-                    style="@style/Widget.RentMate.Button.Outlined"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Reminder"
-                    app:icon="@drawable/ic_notifications"
-                    app:iconTint="@color/primary"
-                    android:paddingHorizontal="10dp"
-                    android:layout_marginEnd="8dp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnAddExpense"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Add"
-                    app:icon="@drawable/ic_add"
-                    android:paddingHorizontal="10dp" />
-            </LinearLayout>
+                android:background="@drawable/ic_logo"
+                android:backgroundTint="@color/white"
+                android:padding="8dp"
+                android:src="@drawable/ic_receipt"
+                app:tint="@color/primary"
+                android:contentDescription="History" />
         </RelativeLayout>
 
-        <!-- Summary Cards Grid -->
+        <!-- Primary Financial Overview Grid -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:layout_marginTop="16dp">
 
-            <!-- Total Card -->
+            <!-- Total Expenses Card -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginEnd="8dp"
+                android:layout_marginEnd="6dp"
                 app:cardCornerRadius="14dp"
                 app:cardElevation="2dp"
                 app:strokeWidth="0dp">
@@ -88,14 +74,14 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:padding="14dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Total Expense"
+                        android:text="Monthly Expenses"
                         android:textColor="@color/slate"
-                        android:textSize="12sp" />
+                        android:textSize="11sp" />
 
                     <TextView
                         android:id="@+id/tvTotalExpenses"
@@ -103,18 +89,18 @@
                         android:layout_height="wrap_content"
                         android:text="₹17,899"
                         android:textColor="@color/dark_navy"
-                        android:textSize="18sp"
+                        android:textSize="17sp"
                         android:textStyle="bold"
                         android:layout_marginTop="4dp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Your Share Card -->
+            <!-- Total Rent Card -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="6dp"
                 app:cardCornerRadius="14dp"
                 app:cardElevation="2dp"
                 app:strokeWidth="0dp">
@@ -123,22 +109,22 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:padding="14dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Your Share"
+                        android:text="Monthly Rent"
                         android:textColor="@color/slate"
-                        android:textSize="12sp" />
+                        android:textSize="11sp" />
 
                     <TextView
-                        android:id="@+id/tvYourShare"
+                        android:id="@+id/tvTotalRent"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="₹5,966"
+                        android:text="₹12,000"
                         android:textColor="@color/primary"
-                        android:textSize="18sp"
+                        android:textSize="17sp"
                         android:textStyle="bold"
                         android:layout_marginTop="4dp" />
                 </LinearLayout>
@@ -146,18 +132,19 @@
 
         </LinearLayout>
 
+        <!-- Balance Summary Cards -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:layout_marginTop="12dp">
 
-            <!-- Paid Card -->
+            <!-- You Owe Card -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginEnd="8dp"
+                android:layout_marginEnd="6dp"
                 app:cardCornerRadius="14dp"
                 app:cardElevation="2dp"
                 app:strokeWidth="0dp">
@@ -166,33 +153,33 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:padding="14dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Paid Amount"
+                        android:text="You Owe"
                         android:textColor="@color/slate"
-                        android:textSize="12sp" />
+                        android:textSize="11sp" />
 
                     <TextView
-                        android:id="@+id/tvPaidAmount"
+                        android:id="@+id/tvYouOwe"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="₹15,399"
-                        android:textColor="@color/emerald"
-                        android:textSize="18sp"
+                        android:text="₹850"
+                        android:textColor="@color/orange"
+                        android:textSize="17sp"
                         android:textStyle="bold"
                         android:layout_marginTop="4dp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Pending Card -->
+            <!-- Owed To You Card -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="6dp"
                 app:cardCornerRadius="14dp"
                 app:cardElevation="2dp"
                 app:strokeWidth="0dp">
@@ -201,22 +188,22 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="16dp">
+                    android:padding="14dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Pending Amount"
+                        android:text="Owed To You"
                         android:textColor="@color/slate"
-                        android:textSize="12sp" />
+                        android:textSize="11sp" />
 
                     <TextView
-                        android:id="@+id/tvPendingAmount"
+                        android:id="@+id/tvOwedToYou"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="₹2,500"
-                        android:textColor="@color/orange"
-                        android:textSize="18sp"
+                        android:text="₹1,600"
+                        android:textColor="@color/emerald"
+                        android:textSize="17sp"
                         android:textStyle="bold"
                         android:layout_marginTop="4dp" />
                 </LinearLayout>
@@ -224,187 +211,88 @@
 
         </LinearLayout>
 
-        <!-- Category Breakdown -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Categories"
-            android:textColor="@color/dark_navy"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:layout_marginTop="24dp" />
-
+        <!-- Action Row -->
         <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:scrollbars="none"
-            android:layout_marginTop="12dp">
+            android:layout_marginTop="16dp">
 
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
 
-                <!-- Rent -->
-                <com.google.android.material.card.MaterialCardView
-                    android:layout_width="120dp"
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAddExpense"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="12dp"
-                    app:cardCornerRadius="12dp"
-                    app:cardElevation="1dp"
-                    app:strokeWidth="0dp">
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="12dp"
-                        android:gravity="center">
-                        <ImageView
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:src="@drawable/ic_house"
-                            app:tint="@color/primary"
-                            android:contentDescription="Rent" />
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Rent"
-                            android:textColor="@color/dark_navy"
-                            android:textSize="14sp"
-                            android:textStyle="bold"
-                            android:layout_marginTop="6dp" />
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="₹12,000"
-                            android:textColor="@color/slate"
-                            android:textSize="12sp"
-                            android:layout_marginTop="2dp" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
+                    android:text="+ Expense"
+                    android:paddingHorizontal="14dp"
+                    android:layout_marginEnd="8dp" />
 
-                <!-- Electricity -->
-                <com.google.android.material.card.MaterialCardView
-                    android:layout_width="120dp"
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnManageRent"
+                    style="@style/Widget.RentMate.Button.Outlined"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="12dp"
-                    app:cardCornerRadius="12dp"
-                    app:cardElevation="1dp"
-                    app:strokeWidth="0dp">
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="12dp"
-                        android:gravity="center">
-                        <ImageView
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:src="@drawable/ic_flash"
-                            android:contentDescription="Electricity" />
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Electricity"
-                            android:textColor="@color/dark_navy"
-                            android:textSize="14sp"
-                            android:textStyle="bold"
-                            android:layout_marginTop="6dp" />
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="₹1,850"
-                            android:textColor="@color/slate"
-                            android:textSize="12sp"
-                            android:layout_marginTop="2dp" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
+                    android:text="Manage Rent"
+                    app:icon="@drawable/ic_house"
+                    app:iconTint="@color/primary"
+                    android:paddingHorizontal="14dp"
+                    android:layout_marginEnd="8dp" />
 
-                <!-- Groceries -->
-                <com.google.android.material.card.MaterialCardView
-                    android:layout_width="120dp"
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnRecordPayment"
+                    style="@style/Widget.RentMate.Button.Outlined"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="12dp"
-                    app:cardCornerRadius="12dp"
-                    app:cardElevation="1dp"
-                    app:strokeWidth="0dp">
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="12dp"
-                        android:gravity="center">
-                        <ImageView
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:src="@drawable/ic_shopping_cart"
-                            android:contentDescription="Groceries" />
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Groceries"
-                            android:textColor="@color/dark_navy"
-                            android:textSize="14sp"
-                            android:textStyle="bold"
-                            android:layout_marginTop="6dp" />
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="₹2,400"
-                            android:textColor="@color/slate"
-                            android:textSize="12sp"
-                            android:layout_marginTop="2dp" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
+                    android:text="Record Payment"
+                    app:icon="@drawable/ic_check"
+                    app:iconTint="@color/emerald"
+                    android:paddingHorizontal="14dp"
+                    android:layout_marginEnd="8dp" />
 
-                <!-- Wi-Fi -->
-                <com.google.android.material.card.MaterialCardView
-                    android:layout_width="120dp"
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSetReminder"
+                    style="@style/Widget.RentMate.Button.Outlined"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    app:cardCornerRadius="12dp"
-                    app:cardElevation="1dp"
-                    app:strokeWidth="0dp">
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="12dp"
-                        android:gravity="center">
-                        <ImageView
-                            android:layout_width="24dp"
-                            android:layout_height="24dp"
-                            android:src="@drawable/ic_wifi"
-                            android:contentDescription="Wi-Fi" />
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Wi-Fi"
-                            android:textColor="@color/dark_navy"
-                            android:textSize="14sp"
-                            android:textStyle="bold"
-                            android:layout_marginTop="6dp" />
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="₹999"
-                            android:textColor="@color/slate"
-                            android:textSize="12sp"
-                            android:layout_marginTop="2dp" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
+                    android:text="Set Reminder"
+                    app:icon="@drawable/ic_notifications"
+                    app:iconTint="@color/primary"
+                    android:paddingHorizontal="14dp" />
             </LinearLayout>
         </HorizontalScrollView>
 
-        <!-- Transactions Header -->
-        <TextView
-            android:layout_width="wrap_content"
+        <!-- Recent Transactions Header -->
+        <RelativeLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Recent Transactions"
-            android:textColor="@color/dark_navy"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:layout_marginTop="24dp" />
+            android:layout_marginTop="24dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentStart="true"
+                android:layout_centerVertical="true"
+                android:text="Recent Transactions"
+                android:textColor="@color/dark_navy"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvViewAllHistory"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
+                android:text="View History"
+                android:textColor="@color/primary"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:padding="4dp" />
+        </RelativeLayout>
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvExpenses"

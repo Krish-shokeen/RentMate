@@ -1,13 +1,14 @@
 package com.krish.rentmate.fragments;
 
 import android.app.DatePickerDialog;
-
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -20,13 +21,21 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.snackbar.Snackbar;
 import com.krish.rentmate.R;
 import com.krish.rentmate.activities.AddExpenseActivity;
+import com.krish.rentmate.activities.PaymentHistoryActivity;
+import com.krish.rentmate.activities.RecordPaymentActivity;
+import com.krish.rentmate.activities.RentManagementActivity;
 import com.krish.rentmate.adapters.ExpenseAdapter;
 import com.krish.rentmate.models.BillReminder;
 import com.krish.rentmate.models.Expense;
+import com.krish.rentmate.models.Household;
+import com.krish.rentmate.models.RentRecord;
 import com.krish.rentmate.repositories.AuthRepository;
 import com.krish.rentmate.repositories.BillReminderRepository;
 import com.krish.rentmate.repositories.ExpenseRepository;
+import com.krish.rentmate.repositories.HouseholdRepository;
+import com.krish.rentmate.repositories.RentRepository;
 import com.krish.rentmate.repositories.RepositoryCallback;
+import com.krish.rentmate.utils.CurrencyUtils;
 
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -37,6 +46,7 @@ public class ExpensesFragment extends Fragment {
 
     private ExpenseAdapter adapter;
     private List<Expense> expenseList;
+    private TextView tvTotalExpenses, tvTotalRent, tvYouOwe, tvOwedToYou;
 
     @Nullable
     @Override
@@ -45,10 +55,20 @@ public class ExpensesFragment extends Fragment {
 
         expenseList = new ArrayList<>();
 
-        MaterialButton btnSetReminder = view.findViewById(R.id.btnSetReminder);
-        MaterialButton btnAddExpense = view.findViewById(R.id.btnAddExpense);
-        RecyclerView rvExpenses = view.findViewById(R.id.rvExpenses);
+        tvTotalExpenses = view.findViewById(R.id.tvTotalExpenses);
+        tvTotalRent = view.findViewById(R.id.tvTotalRent);
+        tvYouOwe = view.findViewById(R.id.tvYouOwe);
+        tvOwedToYou = view.findViewById(R.id.tvOwedToYou);
 
+        ImageView btnHistory = view.findViewById(R.id.btnHistory);
+        TextView tvViewAllHistory = view.findViewById(R.id.tvViewAllHistory);
+
+        MaterialButton btnAddExpense = view.findViewById(R.id.btnAddExpense);
+        MaterialButton btnManageRent = view.findViewById(R.id.btnManageRent);
+        MaterialButton btnRecordPayment = view.findViewById(R.id.btnRecordPayment);
+        MaterialButton btnSetReminder = view.findViewById(R.id.btnSetReminder);
+
+        RecyclerView rvExpenses = view.findViewById(R.id.rvExpenses);
         rvExpenses.setLayoutManager(new LinearLayoutManager(getContext()));
         adapter = new ExpenseAdapter(expenseList);
         rvExpenses.setAdapter(adapter);
@@ -58,9 +78,27 @@ public class ExpensesFragment extends Fragment {
             startActivity(intent);
         });
 
+        btnManageRent.setOnClickListener(v -> {
+            Intent intent = new Intent(getActivity(), RentManagementActivity.class);
+            startActivity(intent);
+        });
+
+        btnRecordPayment.setOnClickListener(v -> {
+            Intent intent = new Intent(getActivity(), RecordPaymentActivity.class);
+            startActivity(intent);
+        });
+
         btnSetReminder.setOnClickListener(v -> showSetReminderDialog());
 
-        loadExpenses();
+        View.OnClickListener openHistory = v -> {
+            Intent intent = new Intent(getActivity(), PaymentHistoryActivity.class);
+            startActivity(intent);
+        };
+
+        btnHistory.setOnClickListener(openHistory);
+        tvViewAllHistory.setOnClickListener(openHistory);
+
+        loadDashboardData();
 
         return view;
     }
@@ -142,14 +180,51 @@ public class ExpensesFragment extends Fragment {
                 .show();
     }
 
-    private void loadExpenses() {
+    private void loadDashboardData() {
+        String currentUid = AuthRepository.getInstance().isUserAuthenticated() ? 
+                AuthRepository.getInstance().getCurrentUser().getUid() : "guest";
+
+        // Load Expenses
         ExpenseRepository.getInstance().getExpenses(new RepositoryCallback<List<Expense>>() {
             @Override
             public void onSuccess(List<Expense> result) {
                 if (result != null) {
                     expenseList = result;
                     adapter.updateList(expenseList);
+
+                    double total = 0;
+                    for (Expense e : expenseList) {
+                        total += e.getAmount();
+                    }
+                    if (tvTotalExpenses != null) {
+                        tvTotalExpenses.setText(CurrencyUtils.formatINR(total));
+                    }
                 }
+            }
+
+            @Override
+            public void onError(String errorMessage) {}
+        });
+
+        // Load Rent & Balances
+        HouseholdRepository.getInstance().getUserHousehold(currentUid, new RepositoryCallback<Household>() {
+            @Override
+            public void onSuccess(Household household) {
+                RentRepository.getInstance().getRentRecords(household.getHouseholdId(), new RepositoryCallback<List<RentRecord>>() {
+                    @Override
+                    public void onSuccess(List<RentRecord> records) {
+                        if (records != null && !records.isEmpty() && tvTotalRent != null) {
+                            double rentSum = 0;
+                            for (RentRecord r : records) {
+                                rentSum += r.getMonthlyAmountInRupees().doubleValue();
+                            }
+                            tvTotalRent.setText(CurrencyUtils.formatINR(rentSum));
+                        }
+                    }
+
+                    @Override
+                    public void onError(String errorMessage) {}
+                });
             }
 
             @Override
@@ -160,6 +235,6 @@ public class ExpensesFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
-        loadExpenses();
+        loadDashboardData();
     }
 }

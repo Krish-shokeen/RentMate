@@ -79,6 +79,21 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".activities.RentManagementActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".activities.RecordPaymentActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".activities.PaymentHistoryActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".activities.NotificationActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
