@@ -22,6 +22,21 @@ service cloud.firestore {
       match /favorites/{propertyId} {
         allow read, write: if isOwner(userId);
       }
+
+      // Notifications Subcollection
+      match /notifications/{notificationId} {
+        allow read, write: if isOwner(userId) || isAuthenticated();
+      }
+
+      // FCM Devices Subcollection
+      match /devices/{tokenId} {
+        allow read, write: if isOwner(userId);
+      }
+
+      // Bill Reminders Subcollection
+      match /reminders/{reminderId} {
+        allow read, write: if isOwner(userId);
+      }
     }
 
     // Properties Collection

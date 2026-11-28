@@ -39,15 +39,32 @@
                     android:layout_marginTop="2dp" />
             </LinearLayout>
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnAddExpense"
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_alignParentEnd="true"
                 android:layout_centerVertical="true"
-                android:text="Add"
-                app:icon="@drawable/ic_add"
-                android:paddingHorizontal="12dp" />
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSetReminder"
+                    style="@style/Widget.RentMate.Button.Outlined"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Reminder"
+                    app:icon="@drawable/ic_notifications"
+                    app:iconTint="@color/primary"
+                    android:paddingHorizontal="10dp"
+                    android:layout_marginEnd="8dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAddExpense"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Add"
+                    app:icon="@drawable/ic_add"
+                    android:paddingHorizontal="10dp" />
+            </LinearLayout>
         </RelativeLayout>
 
         <!-- Summary Cards Grid -->

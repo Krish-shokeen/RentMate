@@ -1,14 +1,21 @@
 package com.krish.rentmate.fragments;
 
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.TextView;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -18,10 +25,12 @@ import com.google.android.material.card.MaterialCardView;
 import com.google.firebase.auth.FirebaseUser;
 import com.krish.rentmate.R;
 import com.krish.rentmate.activities.MainDashboardActivity;
+import com.krish.rentmate.activities.NotificationActivity;
 import com.krish.rentmate.activities.PropertyDetailsActivity;
 import com.krish.rentmate.adapters.PropertyAdapter;
 import com.krish.rentmate.models.Property;
 import com.krish.rentmate.repositories.AuthRepository;
+import com.krish.rentmate.repositories.NotificationRepository;
 import com.krish.rentmate.repositories.PropertyRepository;
 import com.krish.rentmate.repositories.RepositoryCallback;
 
@@ -31,7 +40,12 @@ import java.util.List;
 public class HomeFragment extends Fragment implements PropertyAdapter.OnPropertyClickListener {
 
     private PropertyAdapter propertyAdapter;
-    private TextView tvGreeting;
+    private TextView tvGreeting, tvUnreadBadge;
+
+    private final ActivityResultLauncher<String> notificationPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {
+                // Permission handled
+            });
 
     @Nullable
     @Override
@@ -39,6 +53,8 @@ public class HomeFragment extends Fragment implements PropertyAdapter.OnProperty
         View view = inflater.inflate(R.layout.fragment_home, container, false);
 
         tvGreeting = view.findViewById(R.id.tvGreeting);
+        tvUnreadBadge = view.findViewById(R.id.tvUnreadBadge);
+        ImageView ivNotification = view.findViewById(R.id.ivNotification);
         MaterialCardView cvSearchBar = view.findViewById(R.id.cvSearchBar);
         MaterialCardView catApartments = view.findViewById(R.id.catApartments);
         MaterialCardView catPGs = view.findViewById(R.id.catPGs);
@@ -57,6 +73,13 @@ public class HomeFragment extends Fragment implements PropertyAdapter.OnProperty
 
         loadGreeting();
         loadFeaturedProperties();
+        checkNotificationPermission();
+
+        // Notification bell click
+        ivNotification.setOnClickListener(v -> {
+            Intent intent = new Intent(getActivity(), NotificationActivity.class);
+            startActivity(intent);
+        });
 
         // Navigation handlers
         View.OnClickListener goToExplore = v -> {
@@ -87,12 +110,48 @@ public class HomeFragment extends Fragment implements PropertyAdapter.OnProperty
         return view;
     }
 
+    private void checkNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33 && getContext() != null) {
+            if (ContextCompat.checkSelfPermission(getContext(), Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+            }
+        }
+    }
+
     private void loadGreeting() {
         FirebaseUser user = AuthRepository.getInstance().getCurrentUser();
-        if (user != null && user.getDisplayName() != null && !user.getDisplayName().isEmpty()) {
-            tvGreeting.setText("Good morning, " + user.getDisplayName());
+        if (user != null) {
+            if (user.getDisplayName() != null && !user.getDisplayName().isEmpty()) {
+                tvGreeting.setText("Good morning, " + user.getDisplayName());
+            } else {
+                tvGreeting.setText("Good morning, Krish");
+            }
+            // Retrieve and save FCM token for authenticated user
+            NotificationRepository.getInstance().fetchAndSaveToken(user.getUid());
         } else {
             tvGreeting.setText("Good morning, Krish");
+        }
+    }
+
+    private void loadUnreadNotificationCount() {
+        if (AuthRepository.getInstance().isUserAuthenticated() && tvUnreadBadge != null) {
+            String uid = AuthRepository.getInstance().getCurrentUser().getUid();
+            NotificationRepository.getInstance().getUnreadCount(uid, new RepositoryCallback<Integer>() {
+                @Override
+                public void onSuccess(Integer count) {
+                    if (count != null && count > 0) {
+                        tvUnreadBadge.setText(String.valueOf(count));
+                        tvUnreadBadge.setVisibility(View.VISIBLE);
+                    } else {
+                        tvUnreadBadge.setVisibility(View.GONE);
+                    }
+                }
+
+                @Override
+                public void onError(String errorMessage) {
+                    tvUnreadBadge.setVisibility(View.GONE);
+                }
+            });
         }
     }
 
@@ -109,6 +168,12 @@ public class HomeFragment extends Fragment implements PropertyAdapter.OnProperty
             @Override
             public void onError(String errorMessage) {}
         });
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        loadUnreadNotificationCount();
     }
 
     @Override

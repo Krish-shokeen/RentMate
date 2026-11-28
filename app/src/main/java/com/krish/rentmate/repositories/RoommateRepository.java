@@ -2,6 +2,7 @@ package com.krish.rentmate.repositories;
 
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
+import com.krish.rentmate.models.NotificationModel;
 import com.krish.rentmate.models.Roommate;
 import com.krish.rentmate.models.RoommateRequest;
 import com.krish.rentmate.utils.DemoData;
@@ -71,7 +72,21 @@ public class RoommateRepository {
 
             db.collection("roommateRequests").document(reqId)
                     .set(request)
-                    .addOnSuccessListener(aVoid -> callback.onSuccess(null))
+                    .addOnSuccessListener(aVoid -> {
+                        // Create notification for receiver
+                        NotificationModel notif = new NotificationModel(
+                                "notif_" + System.currentTimeMillis(),
+                                receiverId,
+                                "Roommate Connection Request",
+                                senderName + " wants to connect as roommates!",
+                                "roommates",
+                                reqId
+                        );
+                        notif.setSenderId(senderId);
+                        NotificationRepository.getInstance().saveNotification(notif, null);
+
+                        callback.onSuccess(null);
+                    })
                     .addOnFailureListener(e -> callback.onError(e.getLocalizedMessage()));
         } catch (Exception e) {
             callback.onError("Firebase not configured.");
@@ -97,12 +112,25 @@ public class RoommateRepository {
         }
     }
 
-    public void updateRequestStatus(String requestId, String status, RepositoryCallback<Void> callback) {
+    public void updateRequestStatus(String requestId, String senderId, String status, RepositoryCallback<Void> callback) {
         try {
             FirebaseFirestore db = FirebaseFirestore.getInstance();
             db.collection("roommateRequests").document(requestId)
                     .update("status", status, "updatedAt", System.currentTimeMillis())
-                    .addOnSuccessListener(aVoid -> callback.onSuccess(null))
+                    .addOnSuccessListener(aVoid -> {
+                        // Create notification for sender
+                        NotificationModel notif = new NotificationModel(
+                                "notif_" + System.currentTimeMillis(),
+                                senderId,
+                                "Roommate Request " + (status.substring(0, 1).toUpperCase() + status.substring(1)),
+                                "Your roommate connection request was " + status + ".",
+                                "roommates",
+                                requestId
+                        );
+                        NotificationRepository.getInstance().saveNotification(notif, null);
+
+                        callback.onSuccess(null);
+                    })
                     .addOnFailureListener(e -> callback.onError(e.getLocalizedMessage()));
         } catch (Exception e) {
             callback.onError("Firebase not configured.");

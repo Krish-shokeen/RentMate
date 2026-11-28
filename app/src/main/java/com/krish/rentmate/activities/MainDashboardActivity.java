@@ -1,5 +1,6 @@
 package com.krish.rentmate.activities;
 
+import android.content.Intent;
 import android.os.Bundle;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -60,6 +61,22 @@ public class MainDashboardActivity extends AppCompatActivity {
             }
             return false;
         });
+
+        handleNavigationIntent(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleNavigationIntent(intent);
+    }
+
+    private void handleNavigationIntent(Intent intent) {
+        if (intent != null && intent.hasExtra("target_tab")) {
+            int targetTab = intent.getIntExtra("target_tab", R.id.nav_home);
+            navigateToTab(targetTab);
+        }
     }
 
     private void switchFragment(Fragment targetFragment) {
