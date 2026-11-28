@@ -37,6 +37,11 @@ service cloud.firestore {
       match /reminders/{reminderId} {
         allow read, write: if isOwner(userId);
       }
+
+      // User Preferences Subcollection
+      match /preferences/{prefDocId} {
+        allow read, write: if isOwner(userId);
+      }
     }
 
     // Households & Financial Subcollections

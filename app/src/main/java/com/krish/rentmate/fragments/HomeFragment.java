@@ -22,31 +22,49 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.snackbar.Snackbar;
 import com.google.firebase.auth.FirebaseUser;
 import com.krish.rentmate.R;
 import com.krish.rentmate.activities.ChatListActivity;
 import com.krish.rentmate.activities.MainDashboardActivity;
 import com.krish.rentmate.activities.NotificationActivity;
+import com.krish.rentmate.activities.PreferencesActivity;
 import com.krish.rentmate.activities.PropertyDetailsActivity;
+import com.krish.rentmate.activities.RoommateDetailsActivity;
 import com.krish.rentmate.adapters.PropertyAdapter;
+import com.krish.rentmate.adapters.RecommendedPropertyAdapter;
+import com.krish.rentmate.adapters.RecommendedRoommateAdapter;
 import com.krish.rentmate.models.Property;
+import com.krish.rentmate.models.PropertyRecommendation;
+import com.krish.rentmate.models.Roommate;
+import com.krish.rentmate.models.RoommateRecommendation;
+import com.krish.rentmate.models.UserPreferences;
 import com.krish.rentmate.repositories.AuthRepository;
 import com.krish.rentmate.repositories.NotificationRepository;
+import com.krish.rentmate.repositories.PreferencesRepository;
 import com.krish.rentmate.repositories.PropertyRepository;
 import com.krish.rentmate.repositories.RepositoryCallback;
+import com.krish.rentmate.repositories.RoommateRepository;
+import com.krish.rentmate.utils.RecommendationEngine;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class HomeFragment extends Fragment implements PropertyAdapter.OnPropertyClickListener {
 
     private PropertyAdapter propertyAdapter;
+    private RecommendedPropertyAdapter recPropertyAdapter;
+    private RecommendedRoommateAdapter recRoommateAdapter;
+
+    private List<PropertyRecommendation> propertyRecList;
+    private List<RoommateRecommendation> roommateRecList;
+
     private TextView tvGreeting, tvUnreadBadge;
+    private UserPreferences currentPreferences;
 
     private final ActivityResultLauncher<String> notificationPermissionLauncher =
-            registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {
-                // Permission handled
-            });
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {});
 
     @Nullable
     @Override
@@ -57,6 +75,8 @@ public class HomeFragment extends Fragment implements PropertyAdapter.OnProperty
         tvUnreadBadge = view.findViewById(R.id.tvUnreadBadge);
         ImageView ivNotification = view.findViewById(R.id.ivNotification);
         ImageView ivChat = view.findViewById(R.id.ivChat);
+
+        TextView tvCustomizePrefs = view.findViewById(R.id.tvCustomizePrefs);
         MaterialCardView cvSearchBar = view.findViewById(R.id.cvSearchBar);
         MaterialCardView catApartments = view.findViewById(R.id.catApartments);
         MaterialCardView catPGs = view.findViewById(R.id.catPGs);
@@ -67,23 +87,66 @@ public class HomeFragment extends Fragment implements PropertyAdapter.OnProperty
         MaterialButton btnViewRoommates = view.findViewById(R.id.btnViewRoommates);
         MaterialButton btnManageExpenses = view.findViewById(R.id.btnManageExpenses);
 
+        // Recommended Properties Horizontal RV
+        RecyclerView rvRecommendedProperties = view.findViewById(R.id.rvRecommendedProperties);
+        rvRecommendedProperties.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
+        propertyRecList = new ArrayList<>();
+        recPropertyAdapter = new RecommendedPropertyAdapter(propertyRecList, new RecommendedPropertyAdapter.OnRecommendedPropertyClickListener() {
+            @Override
+            public void onPropertyClick(Property property) {
+                Intent intent = new Intent(getActivity(), PropertyDetailsActivity.class);
+                intent.putExtra("property", property);
+                startActivity(intent);
+            }
+
+            @Override
+            public void onFavoriteClick(Property property, int position) {
+                togglePropertyFavorite(property);
+            }
+        });
+        rvRecommendedProperties.setAdapter(recPropertyAdapter);
+
+        // Recommended Roommates Horizontal RV
+        RecyclerView rvRecommendedRoommates = view.findViewById(R.id.rvRecommendedRoommates);
+        rvRecommendedRoommates.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
+        roommateRecList = new ArrayList<>();
+        recRoommateAdapter = new RecommendedRoommateAdapter(roommateRecList, new RecommendedRoommateAdapter.OnRecommendedRoommateClickListener() {
+            @Override
+            public void onViewProfileClick(Roommate roommate) {
+                Intent intent = new Intent(getActivity(), RoommateDetailsActivity.class);
+                intent.putExtra("roommate", roommate);
+                startActivity(intent);
+            }
+
+            @Override
+            public void onConnectClick(Roommate roommate, int position) {
+                connectRoommate(roommate);
+            }
+        });
+        rvRecommendedRoommates.setAdapter(recRoommateAdapter);
+
+        // Featured Properties Vertical RV
         RecyclerView rvFeaturedProperties = view.findViewById(R.id.rvFeaturedProperties);
         rvFeaturedProperties.setLayoutManager(new LinearLayoutManager(getContext()));
-        
         propertyAdapter = new PropertyAdapter(new ArrayList<>(), this);
         rvFeaturedProperties.setAdapter(propertyAdapter);
 
         loadGreeting();
-        loadFeaturedProperties();
+        loadUserPreferencesAndRecommendations();
         checkNotificationPermission();
 
-        // Notification bell click
+        // Customize Preferences
+        tvCustomizePrefs.setOnClickListener(v -> {
+            Intent intent = new Intent(getActivity(), PreferencesActivity.class);
+            startActivity(intent);
+        });
+
+        // Notification & Chat clicks
         ivNotification.setOnClickListener(v -> {
             Intent intent = new Intent(getActivity(), NotificationActivity.class);
             startActivity(intent);
         });
 
-        // Chat icon click
         ivChat.setOnClickListener(v -> {
             Intent intent = new Intent(getActivity(), ChatListActivity.class);
             startActivity(intent);
@@ -134,11 +197,119 @@ public class HomeFragment extends Fragment implements PropertyAdapter.OnProperty
             } else {
                 tvGreeting.setText("Good morning, Krish");
             }
-            // Retrieve and save FCM token for authenticated user
             NotificationRepository.getInstance().fetchAndSaveToken(user.getUid());
         } else {
             tvGreeting.setText("Good morning, Krish");
         }
+    }
+
+    private void loadUserPreferencesAndRecommendations() {
+        String uid = AuthRepository.getInstance().isUserAuthenticated() ? 
+                AuthRepository.getInstance().getCurrentUser().getUid() : "guest";
+
+        PreferencesRepository.getInstance().getUserPreferences(uid, new RepositoryCallback<UserPreferences>() {
+            @Override
+            public void onSuccess(UserPreferences prefs) {
+                currentPreferences = prefs != null ? prefs : new UserPreferences(uid);
+                generatePropertyRecommendations();
+                generateRoommateRecommendations();
+            }
+
+            @Override
+            public void onError(String errorMessage) {
+                currentPreferences = new UserPreferences(uid);
+                generatePropertyRecommendations();
+                generateRoommateRecommendations();
+            }
+        });
+    }
+
+    private void generatePropertyRecommendations() {
+        PropertyRepository.getInstance().getProperties(new RepositoryCallback<List<Property>>() {
+            @Override
+            public void onSuccess(List<Property> result) {
+                if (result != null) {
+                    List<Property> featured = result.subList(0, Math.min(result.size(), 3));
+                    propertyAdapter.updateList(featured);
+
+                    // Score properties using Recommendation Engine
+                    propertyRecList.clear();
+                    for (Property p : result) {
+                        PropertyRecommendation rec = RecommendationEngine.scoreProperty(p, currentPreferences);
+                        propertyRecList.add(rec);
+                    }
+
+                    // Sort by match score descending
+                    propertyRecList.sort((r1, r2) -> Integer.compare(r2.getMatchScore(), r1.getMatchScore()));
+                    recPropertyAdapter.updateList(propertyRecList);
+                }
+            }
+
+            @Override
+            public void onError(String errorMessage) {}
+        });
+    }
+
+    private void generateRoommateRecommendations() {
+        RoommateRepository.getInstance().getRoommates(new RepositoryCallback<List<Roommate>>() {
+            @Override
+            public void onSuccess(List<Roommate> result) {
+                if (result != null) {
+                    roommateRecList.clear();
+                    for (Roommate r : result) {
+                        RoommateRecommendation rec = RecommendationEngine.scoreRoommate(r, currentPreferences);
+                        roommateRecList.add(rec);
+                    }
+
+                    // Sort by match score descending
+                    roommateRecList.sort((r1, r2) -> Integer.compare(r2.getMatchScore(), r1.getMatchScore()));
+                    recRoommateAdapter.updateList(roommateRecList);
+                }
+            }
+
+            @Override
+            public void onError(String errorMessage) {}
+        });
+    }
+
+    private void togglePropertyFavorite(Property property) {
+        if (AuthRepository.getInstance().isUserAuthenticated()) {
+            String uid = AuthRepository.getInstance().getCurrentUser().getUid();
+            PropertyRepository.getInstance().toggleFavorite(uid, property.getId(), property.isFavorite(), new RepositoryCallback<Void>() {
+                @Override
+                public void onSuccess(Void result) {}
+
+                @Override
+                public void onError(String errorMessage) {}
+            });
+        }
+    }
+
+    private void connectRoommate(Roommate roommate) {
+        roommate.setConnected(true);
+        recRoommateAdapter.notifyDataSetChanged();
+
+        String currentUid = AuthRepository.getInstance().isUserAuthenticated() ? 
+                AuthRepository.getInstance().getCurrentUser().getUid() : "guest";
+        String currentName = AuthRepository.getInstance().isUserAuthenticated() && 
+                AuthRepository.getInstance().getCurrentUser().getDisplayName() != null ? 
+                AuthRepository.getInstance().getCurrentUser().getDisplayName() : "Krish";
+
+        RoommateRepository.getInstance().sendConnectionRequest(currentUid, currentName, roommate.getUid(), new RepositoryCallback<Void>() {
+            @Override
+            public void onSuccess(Void result) {
+                if (getView() != null) {
+                    Snackbar.make(getView(), "Connection request sent to " + roommate.getName() + "!", Snackbar.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onError(String errorMessage) {
+                if (getView() != null) {
+                    Snackbar.make(getView(), errorMessage, Snackbar.LENGTH_SHORT).show();
+                }
+            }
+        });
     }
 
     private void loadUnreadNotificationCount() {
@@ -163,25 +334,11 @@ public class HomeFragment extends Fragment implements PropertyAdapter.OnProperty
         }
     }
 
-    private void loadFeaturedProperties() {
-        PropertyRepository.getInstance().getProperties(new RepositoryCallback<List<Property>>() {
-            @Override
-            public void onSuccess(List<Property> result) {
-                if (result != null && !result.isEmpty()) {
-                    List<Property> featured = result.subList(0, Math.min(result.size(), 3));
-                    propertyAdapter.updateList(featured);
-                }
-            }
-
-            @Override
-            public void onError(String errorMessage) {}
-        });
-    }
-
     @Override
     public void onResume() {
         super.onResume();
         loadUnreadNotificationCount();
+        loadUserPreferencesAndRecommendations();
     }
 
     @Override
@@ -193,15 +350,6 @@ public class HomeFragment extends Fragment implements PropertyAdapter.OnProperty
 
     @Override
     public void onFavoriteClick(Property property, int position) {
-        if (AuthRepository.getInstance().isUserAuthenticated()) {
-            String uid = AuthRepository.getInstance().getCurrentUser().getUid();
-            PropertyRepository.getInstance().toggleFavorite(uid, property.getId(), property.isFavorite(), new RepositoryCallback<Void>() {
-                @Override
-                public void onSuccess(Void result) {}
-
-                @Override
-                public void onError(String errorMessage) {}
-            });
-        }
+        togglePropertyFavorite(property);
     }
 }

@@ -305,6 +305,43 @@
 
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/light_gray" />
 
+                <!-- Recommendation Preferences -->
+                <LinearLayout
+                    android:id="@+id/optPreferences"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:padding="16dp"
+                    android:gravity="center_vertical"
+                    android:background="?attr/selectableItemBackground">
+
+                    <ImageView
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:src="@drawable/ic_filter"
+                        app:tint="@color/primary"
+                        android:contentDescription="Recommendation Preferences" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="16dp"
+                        android:text="Recommendation Preferences"
+                        android:textColor="@color/dark_navy"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:src="@drawable/ic_chevron_right"
+                        app:tint="@color/slate"
+                        android:contentDescription="Chevron" />
+                </LinearLayout>
+
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/light_gray" />
+
                 <!-- Logout Button -->
                 <LinearLayout
                     android:id="@+id/optLogout"

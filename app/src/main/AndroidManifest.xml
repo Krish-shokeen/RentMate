@@ -99,6 +99,11 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".activities.PreferencesActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".activities.ChatListActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
