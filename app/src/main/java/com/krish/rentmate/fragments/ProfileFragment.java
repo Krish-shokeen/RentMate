@@ -19,6 +19,7 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.firebase.auth.FirebaseUser;
 import com.krish.rentmate.R;
+import com.krish.rentmate.activities.ChatListActivity;
 import com.krish.rentmate.activities.MainActivity;
 import com.krish.rentmate.models.User;
 import com.krish.rentmate.repositories.AuthRepository;
@@ -53,6 +54,11 @@ public class ProfileFragment extends Fragment {
         view.findViewById(R.id.optRequests).setOnClickListener(placeholderListener);
         view.findViewById(R.id.optExpenseHistory).setOnClickListener(placeholderListener);
         view.findViewById(R.id.optNotifications).setOnClickListener(placeholderListener);
+
+        view.findViewById(R.id.optChats).setOnClickListener(v -> {
+            Intent intent = new Intent(getActivity(), ChatListActivity.class);
+            startActivity(intent);
+        });
 
         view.findViewById(R.id.optLogout).setOnClickListener(v -> showLogoutDialog());
 

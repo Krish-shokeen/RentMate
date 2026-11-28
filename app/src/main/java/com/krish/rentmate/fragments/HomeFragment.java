@@ -24,6 +24,7 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.firebase.auth.FirebaseUser;
 import com.krish.rentmate.R;
+import com.krish.rentmate.activities.ChatListActivity;
 import com.krish.rentmate.activities.MainDashboardActivity;
 import com.krish.rentmate.activities.NotificationActivity;
 import com.krish.rentmate.activities.PropertyDetailsActivity;
@@ -55,6 +56,7 @@ public class HomeFragment extends Fragment implements PropertyAdapter.OnProperty
         tvGreeting = view.findViewById(R.id.tvGreeting);
         tvUnreadBadge = view.findViewById(R.id.tvUnreadBadge);
         ImageView ivNotification = view.findViewById(R.id.ivNotification);
+        ImageView ivChat = view.findViewById(R.id.ivChat);
         MaterialCardView cvSearchBar = view.findViewById(R.id.cvSearchBar);
         MaterialCardView catApartments = view.findViewById(R.id.catApartments);
         MaterialCardView catPGs = view.findViewById(R.id.catPGs);
@@ -78,6 +80,12 @@ public class HomeFragment extends Fragment implements PropertyAdapter.OnProperty
         // Notification bell click
         ivNotification.setOnClickListener(v -> {
             Intent intent = new Intent(getActivity(), NotificationActivity.class);
+            startActivity(intent);
+        });
+
+        // Chat icon click
+        ivChat.setOnClickListener(v -> {
+            Intent intent = new Intent(getActivity(), ChatListActivity.class);
             startActivity(intent);
         });
 

@@ -1,5 +1,6 @@
 package com.krish.rentmate.activities;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -10,19 +11,26 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.snackbar.Snackbar;
+import com.google.firebase.auth.FirebaseUser;
 import com.krish.rentmate.R;
+import com.krish.rentmate.models.Conversation;
 import com.krish.rentmate.models.Roommate;
+import com.krish.rentmate.repositories.AuthRepository;
+import com.krish.rentmate.repositories.ChatRepository;
+import com.krish.rentmate.repositories.RepositoryCallback;
 
 import java.util.Locale;
 
 public class RoommateDetailsActivity extends AppCompatActivity {
+
+    private Roommate roommate;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_roommate_details);
 
-        Roommate roommate = (Roommate) getIntent().getSerializableExtra("roommate");
+        roommate = (Roommate) getIntent().getSerializableExtra("roommate");
 
         ImageView btnBack = findViewById(R.id.btnBack);
         ImageView ivDetailAvatar = findViewById(R.id.ivDetailAvatar);
@@ -36,6 +44,7 @@ public class RoommateDetailsActivity extends AppCompatActivity {
 
         ChipGroup chipGroupDetailTags = findViewById(R.id.chipGroupDetailTags);
         MaterialButton btnDetailConnect = findViewById(R.id.btnDetailConnect);
+        MaterialButton btnMessageRoommate = findViewById(R.id.btnMessageRoommate);
 
         btnBack.setOnClickListener(v -> finish());
 
@@ -70,6 +79,49 @@ public class RoommateDetailsActivity extends AppCompatActivity {
                 btnDetailConnect.setEnabled(false);
                 Snackbar.make(v, "Connection request sent to " + roommate.getName() + "!", Snackbar.LENGTH_SHORT).show();
             });
+
+            btnMessageRoommate.setOnClickListener(v -> messageRoommate());
         }
+    }
+
+    private void messageRoommate() {
+        if (roommate == null) return;
+
+        if (!AuthRepository.getInstance().isUserAuthenticated()) {
+            Snackbar.make(findViewById(R.id.btnMessageRoommate), "Please log in to message roommates.", Snackbar.LENGTH_LONG).show();
+            return;
+        }
+
+        FirebaseUser currentUser = AuthRepository.getInstance().getCurrentUser();
+        String currentUid = currentUser.getUid();
+        String currentName = currentUser.getDisplayName() != null && !currentUser.getDisplayName().isEmpty() ? 
+                currentUser.getDisplayName() : "RentMate User";
+        String currentImage = currentUser.getPhotoUrl() != null ? currentUser.getPhotoUrl().toString() : "";
+
+        String roommateUid = roommate.getUid() != null && !roommate.getUid().isEmpty() ? roommate.getUid() : "roommate_1";
+
+        if (currentUid.equals(roommateUid)) {
+            Snackbar.make(findViewById(R.id.btnMessageRoommate), "You cannot message yourself.", Snackbar.LENGTH_LONG).show();
+            return;
+        }
+
+        ChatRepository.getInstance().getOrCreateConversation(
+                currentUid, currentName, currentImage,
+                roommateUid, roommate.getName(), roommate.getProfileImageUrl(),
+                "roommate", null,
+                new RepositoryCallback<Conversation>() {
+                    @Override
+                    public void onSuccess(Conversation conversation) {
+                        Intent intent = new Intent(RoommateDetailsActivity.this, ChatActivity.class);
+                        intent.putExtra("conversation", conversation);
+                        startActivity(intent);
+                    }
+
+                    @Override
+                    public void onError(String errorMessage) {
+                        Snackbar.make(findViewById(R.id.btnMessageRoommate), "Failed to start chat: " + errorMessage, Snackbar.LENGTH_SHORT).show();
+                    }
+                }
+        );
     }
 }

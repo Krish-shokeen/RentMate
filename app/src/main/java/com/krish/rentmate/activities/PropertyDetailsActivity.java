@@ -18,8 +18,13 @@ import com.google.android.gms.maps.model.LatLng;
 import com.google.android.gms.maps.model.MarkerOptions;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.snackbar.Snackbar;
+import com.google.firebase.auth.FirebaseUser;
 import com.krish.rentmate.R;
+import com.krish.rentmate.models.Conversation;
 import com.krish.rentmate.models.Property;
+import com.krish.rentmate.repositories.AuthRepository;
+import com.krish.rentmate.repositories.ChatRepository;
+import com.krish.rentmate.repositories.RepositoryCallback;
 
 import java.util.Locale;
 
@@ -88,8 +93,51 @@ public class PropertyDetailsActivity extends AppCompatActivity implements OnMapR
         btnOpenMaps.setOnClickListener(v -> openInGoogleMaps());
         btnGetDirections.setOnClickListener(v -> openDirectionsInMaps());
 
-        btnContactOwner.setOnClickListener(v -> 
-            Snackbar.make(v, "Messaging functionality will be available in a future update.", Snackbar.LENGTH_LONG).show()
+        btnContactOwner.setOnClickListener(v -> messageOwner());
+    }
+
+    private void messageOwner() {
+        if (property == null) return;
+
+        if (!AuthRepository.getInstance().isUserAuthenticated()) {
+            Snackbar.make(findViewById(R.id.btnContactOwner), "Please log in to message the property owner.", Snackbar.LENGTH_LONG).show();
+            return;
+        }
+
+        FirebaseUser currentUser = AuthRepository.getInstance().getCurrentUser();
+        String currentUid = currentUser.getUid();
+        String currentName = currentUser.getDisplayName() != null && !currentUser.getDisplayName().isEmpty() ? 
+                currentUser.getDisplayName() : "RentMate User";
+        String currentImage = currentUser.getPhotoUrl() != null ? currentUser.getPhotoUrl().toString() : "";
+
+        String ownerUid = property.getOwnerId() != null && !property.getOwnerId().isEmpty() ? 
+                property.getOwnerId() : "landlord_owner_1";
+
+        if (currentUid.equals(ownerUid)) {
+            Snackbar.make(findViewById(R.id.btnContactOwner), "You cannot message your own property listing.", Snackbar.LENGTH_LONG).show();
+            return;
+        }
+
+        String ownerName = "Property Owner (" + property.getTitle() + ")";
+        String ownerImage = "";
+
+        ChatRepository.getInstance().getOrCreateConversation(
+                currentUid, currentName, currentImage,
+                ownerUid, ownerName, ownerImage,
+                "property", property.getId(),
+                new RepositoryCallback<Conversation>() {
+                    @Override
+                    public void onSuccess(Conversation conversation) {
+                        Intent intent = new Intent(PropertyDetailsActivity.this, ChatActivity.class);
+                        intent.putExtra("conversation", conversation);
+                        startActivity(intent);
+                    }
+
+                    @Override
+                    public void onError(String errorMessage) {
+                        Snackbar.make(findViewById(R.id.btnContactOwner), "Failed to start chat: " + errorMessage, Snackbar.LENGTH_SHORT).show();
+                    }
+                }
         );
     }
 
@@ -117,7 +165,6 @@ public class PropertyDetailsActivity extends AppCompatActivity implements OnMapR
             try {
                 startActivity(intent);
             } catch (Exception e) {
-                // Fallback to web browser or generic intent if Google Maps app is not installed
                 Intent fallback = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/?api=1&query=" + property.getLatitude() + "," + property.getLongitude()));
                 startActivity(fallback);
             }
