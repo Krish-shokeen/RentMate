@@ -55,9 +55,10 @@ dependencies {
     // Glide
     implementation(libs.glide)
 
-    // Google Maps & Location Services
+    // Google Maps, Location Services & Auth
     implementation(libs.play.services.maps)
     implementation(libs.play.services.location)
+    implementation(libs.play.services.auth)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)

@@ -1,7 +1,9 @@
 package com.krish.rentmate.repositories;
 
+import com.google.firebase.auth.AuthCredential;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.auth.GoogleAuthProvider;
 import com.google.firebase.auth.UserProfileChangeRequest;
 import com.krish.rentmate.models.User;
 
@@ -117,6 +119,49 @@ public class AuthRepository {
                     });
         } catch (Exception e) {
             callback.onError("Firebase is not configured or initialized.");
+        }
+    }
+
+    public void loginWithGoogle(String idToken, RepositoryCallback<FirebaseUser> callback) {
+        try {
+            AuthCredential credential = GoogleAuthProvider.getCredential(idToken, null);
+            FirebaseAuth.getInstance().signInWithCredential(credential)
+                    .addOnSuccessListener(authResult -> {
+                        FirebaseUser user = authResult.getUser();
+                        if (user != null) {
+                            UserRepository.getInstance().getUserProfile(user.getUid(), new RepositoryCallback<User>() {
+                                @Override
+                                public void onSuccess(User existingUser) {
+                                    if (existingUser == null) {
+                                        User newUser = new User(
+                                                user.getUid(),
+                                                user.getDisplayName() != null && !user.getDisplayName().isEmpty() ? user.getDisplayName() : "RentMate User",
+                                                user.getEmail() != null ? user.getEmail() : "",
+                                                ""
+                                        );
+                                        if (user.getPhotoUrl() != null) {
+                                            newUser.setProfileImageUrl(user.getPhotoUrl().toString());
+                                        }
+                                        UserRepository.getInstance().updateUserProfile(newUser, null);
+                                    }
+                                    callback.onSuccess(user);
+                                }
+
+                                @Override
+                                public void onError(String errorMessage) {
+                                    callback.onSuccess(user);
+                                }
+                            });
+                        } else {
+                            callback.onError("Google authentication failed.");
+                        }
+                    })
+                    .addOnFailureListener(e -> {
+                        String msg = e.getLocalizedMessage() != null ? e.getLocalizedMessage() : "Google authentication failed.";
+                        callback.onError(msg);
+                    });
+        } catch (Exception e) {
+            callback.onError("Google authentication error.");
         }
     }
 
