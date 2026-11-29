@@ -19,9 +19,12 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.firebase.auth.FirebaseUser;
 import com.krish.rentmate.R;
+import com.krish.rentmate.activities.AdminDashboardActivity;
+import com.krish.rentmate.activities.BlockedUsersActivity;
 import com.krish.rentmate.activities.ChatListActivity;
 import com.krish.rentmate.activities.MainActivity;
 import com.krish.rentmate.activities.PreferencesActivity;
+import com.krish.rentmate.activities.PropertyVerificationActivity;
 import com.krish.rentmate.models.User;
 import com.krish.rentmate.repositories.AuthRepository;
 import com.krish.rentmate.repositories.RepositoryCallback;
@@ -63,6 +66,21 @@ public class ProfileFragment extends Fragment {
 
         view.findViewById(R.id.optPreferences).setOnClickListener(v -> {
             Intent intent = new Intent(getActivity(), PreferencesActivity.class);
+            startActivity(intent);
+        });
+
+        view.findViewById(R.id.optVerification).setOnClickListener(v -> {
+            Intent intent = new Intent(getActivity(), PropertyVerificationActivity.class);
+            startActivity(intent);
+        });
+
+        view.findViewById(R.id.optBlocked).setOnClickListener(v -> {
+            Intent intent = new Intent(getActivity(), BlockedUsersActivity.class);
+            startActivity(intent);
+        });
+
+        view.findViewById(R.id.optAdmin).setOnClickListener(v -> {
+            Intent intent = new Intent(getActivity(), AdminDashboardActivity.class);
             startActivity(intent);
         });
 

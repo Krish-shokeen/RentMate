@@ -104,6 +104,26 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".activities.PropertyVerificationActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".activities.ReportActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".activities.BlockedUsersActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".activities.AdminDashboardActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".activities.ChatListActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
