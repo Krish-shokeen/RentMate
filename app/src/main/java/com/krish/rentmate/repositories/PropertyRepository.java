@@ -4,7 +4,6 @@ import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
 import com.krish.rentmate.models.Property;
-import com.krish.rentmate.utils.DemoData;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -33,22 +32,16 @@ public class PropertyRepository {
                         List<Property> list = new ArrayList<>();
                         for (QueryDocumentSnapshot doc : queryDocumentSnapshots) {
                             Property p = doc.toObject(Property.class);
-                            p.setId(doc.getId());
-                            list.add(p);
+                            if (p != null) {
+                                p.setId(doc.getId());
+                                list.add(p);
+                            }
                         }
-                        if (list.isEmpty()) {
-                            // Fallback to local demo properties if collection is empty
-                            callback.onSuccess(DemoData.getProperties());
-                        } else {
-                            callback.onSuccess(list);
-                        }
+                        callback.onSuccess(list);
                     })
-                    .addOnFailureListener(e -> {
-                        // Fallback on error
-                        callback.onSuccess(DemoData.getProperties());
-                    });
+                    .addOnFailureListener(e -> callback.onSuccess(new ArrayList<>()));
         } catch (Exception e) {
-            callback.onSuccess(DemoData.getProperties());
+            callback.onSuccess(new ArrayList<>());
         }
     }
 

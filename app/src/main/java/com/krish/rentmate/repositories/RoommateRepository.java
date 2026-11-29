@@ -5,7 +5,6 @@ import com.google.firebase.firestore.QueryDocumentSnapshot;
 import com.krish.rentmate.models.NotificationModel;
 import com.krish.rentmate.models.Roommate;
 import com.krish.rentmate.models.RoommateRequest;
-import com.krish.rentmate.utils.DemoData;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,18 +31,16 @@ public class RoommateRepository {
                         List<Roommate> list = new ArrayList<>();
                         for (QueryDocumentSnapshot doc : snapshots) {
                             Roommate r = doc.toObject(Roommate.class);
-                            r.setUid(doc.getId());
-                            list.add(r);
+                            if (r != null) {
+                                r.setUid(doc.getId());
+                                list.add(r);
+                            }
                         }
-                        if (list.isEmpty()) {
-                            callback.onSuccess(DemoData.getRoommates());
-                        } else {
-                            callback.onSuccess(list);
-                        }
+                        callback.onSuccess(list);
                     })
-                    .addOnFailureListener(e -> callback.onSuccess(DemoData.getRoommates()));
+                    .addOnFailureListener(e -> callback.onSuccess(new ArrayList<>()));
         } catch (Exception e) {
-            callback.onSuccess(DemoData.getRoommates());
+            callback.onSuccess(new ArrayList<>());
         }
     }
 

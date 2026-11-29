@@ -3,7 +3,6 @@ package com.krish.rentmate.repositories;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
 import com.krish.rentmate.models.Expense;
-import com.krish.rentmate.utils.DemoData;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,18 +29,16 @@ public class ExpenseRepository {
                         List<Expense> list = new ArrayList<>();
                         for (QueryDocumentSnapshot doc : snapshots) {
                             Expense e = doc.toObject(Expense.class);
-                            e.setExpenseId(doc.getId());
-                            list.add(e);
+                            if (e != null) {
+                                e.setExpenseId(doc.getId());
+                                list.add(e);
+                            }
                         }
-                        if (list.isEmpty()) {
-                            callback.onSuccess(DemoData.getExpenses());
-                        } else {
-                            callback.onSuccess(list);
-                        }
+                        callback.onSuccess(list);
                     })
-                    .addOnFailureListener(e -> callback.onSuccess(DemoData.getExpenses()));
+                    .addOnFailureListener(e -> callback.onSuccess(new ArrayList<>()));
         } catch (Exception e) {
-            callback.onSuccess(DemoData.getExpenses());
+            callback.onSuccess(new ArrayList<>());
         }
     }
 
@@ -54,16 +51,11 @@ public class ExpenseRepository {
                     .add(expense)
                     .addOnSuccessListener(docRef -> {
                         expense.setExpenseId(docRef.getId());
-                        DemoData.addExpense(expense);
                         callback.onSuccess(docRef.getId());
                     })
-                    .addOnFailureListener(e -> {
-                        DemoData.addExpense(expense);
-                        callback.onSuccess(expense.getId());
-                    });
+                    .addOnFailureListener(e -> callback.onError(e.getLocalizedMessage()));
         } catch (Exception e) {
-            DemoData.addExpense(expense);
-            callback.onSuccess(expense.getId());
+            callback.onError("Firebase not configured.");
         }
     }
 
