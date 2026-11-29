@@ -4,20 +4,27 @@
     <color name="primary">#2563EB</color>
     <color name="primary_dark">#1D4ED8</color>
     <color name="primary_light">#60A5FA</color>
+    <color name="primary_container">#1D4ED8</color>
 
     <color name="dark_navy">#0F172A</color>
     <color name="charcoal">#1E293B</color>
     <color name="slate">#64748B</color>
 
-    <!-- Supporting Colors -->
+    <!-- Supporting & Container Colors -->
     <color name="emerald">#10B981</color>
     <color name="coral">#F43F5E</color>
     <color name="orange">#F97316</color>
+    <color name="secondary_container">#6CF8BB</color>
+    <color name="on_secondary_container">#00714D</color>
+    <color name="tertiary_fixed">#FFDDB8</color>
 
-    <!-- Neutrals -->
+    <!-- Neutrals & Surfaces -->
     <color name="white">#FFFFFF</color>
     <color name="light_gray">#F1F5F9</color>
     <color name="gray">#94A3B8</color>
-    <color name="background">#F8FAFC</color>
+    <color name="background">#FAF8FF</color>
+    <color name="surface_container">#EAEDFF</color>
+    <color name="surface_container_low">#F2F3FF</color>
+    <color name="surface_container_high">#E2E7FF</color>
     <color name="black">#000000</color>
 </resources>

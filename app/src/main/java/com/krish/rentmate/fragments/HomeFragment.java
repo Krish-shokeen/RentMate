@@ -79,13 +79,10 @@ public class HomeFragment extends Fragment implements PropertyAdapter.OnProperty
         TextView tvCustomizePrefs = view.findViewById(R.id.tvCustomizePrefs);
         MaterialCardView cvSearchBar = view.findViewById(R.id.cvSearchBar);
         MaterialCardView catApartments = view.findViewById(R.id.catApartments);
-        MaterialCardView catPGs = view.findViewById(R.id.catPGs);
-        MaterialCardView catShared = view.findViewById(R.id.catShared);
-        MaterialCardView catStudios = view.findViewById(R.id.catStudios);
         TextView tvSeeAllFeatured = view.findViewById(R.id.tvSeeAllFeatured);
 
-        MaterialButton btnViewRoommates = view.findViewById(R.id.btnViewRoommates);
-        MaterialButton btnManageExpenses = view.findViewById(R.id.btnManageExpenses);
+        MaterialCardView btnViewRoommates = view.findViewById(R.id.btnViewRoommates);
+        MaterialButton btnBannerPayNow = view.findViewById(R.id.btnBannerPayNow);
 
         // Recommended Properties Horizontal RV
         RecyclerView rvRecommendedProperties = view.findViewById(R.id.rvRecommendedProperties);
@@ -159,24 +156,25 @@ public class HomeFragment extends Fragment implements PropertyAdapter.OnProperty
             }
         };
 
-        cvSearchBar.setOnClickListener(goToExplore);
-        catApartments.setOnClickListener(goToExplore);
-        catPGs.setOnClickListener(goToExplore);
-        catShared.setOnClickListener(goToExplore);
-        catStudios.setOnClickListener(goToExplore);
-        tvSeeAllFeatured.setOnClickListener(goToExplore);
+        if (cvSearchBar != null) cvSearchBar.setOnClickListener(goToExplore);
+        if (catApartments != null) catApartments.setOnClickListener(goToExplore);
+        if (tvSeeAllFeatured != null) tvSeeAllFeatured.setOnClickListener(goToExplore);
 
-        btnViewRoommates.setOnClickListener(v -> {
-            if (getActivity() instanceof MainDashboardActivity) {
-                ((MainDashboardActivity) getActivity()).navigateToTab(R.id.nav_roommates);
-            }
-        });
+        if (btnBannerPayNow != null) {
+            btnBannerPayNow.setOnClickListener(v -> {
+                if (getActivity() instanceof MainDashboardActivity) {
+                    ((MainDashboardActivity) getActivity()).navigateToTab(R.id.nav_expenses);
+                }
+            });
+        }
 
-        btnManageExpenses.setOnClickListener(v -> {
-            if (getActivity() instanceof MainDashboardActivity) {
-                ((MainDashboardActivity) getActivity()).navigateToTab(R.id.nav_expenses);
-            }
-        });
+        if (btnViewRoommates != null) {
+            btnViewRoommates.setOnClickListener(v -> {
+                if (getActivity() instanceof MainDashboardActivity) {
+                    ((MainDashboardActivity) getActivity()).navigateToTab(R.id.nav_roommates);
+                }
+            });
+        }
 
         return view;
     }
