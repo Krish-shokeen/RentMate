@@ -125,4 +125,41 @@ public class AuthRepository {
             FirebaseAuth.getInstance().signOut();
         } catch (Exception ignored) {}
     }
+
+    public void deleteAccount(RepositoryCallback<Void> callback) {
+        try {
+            FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+            if (user != null) {
+                String uid = user.getUid();
+                UserRepository.getInstance().deleteUserData(uid, new RepositoryCallback<Void>() {
+                    @Override
+                    public void onSuccess(Void result) {
+                        user.delete().addOnCompleteListener(task -> {
+                            if (task.isSuccessful()) {
+                                callback.onSuccess(null);
+                            } else {
+                                String err = task.getException() != null ? task.getException().getLocalizedMessage() : "Account deletion failed.";
+                                callback.onError(err);
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onError(String errorMessage) {
+                        user.delete().addOnCompleteListener(task -> {
+                            if (task.isSuccessful()) {
+                                callback.onSuccess(null);
+                            } else {
+                                callback.onError(errorMessage);
+                            }
+                        });
+                    }
+                });
+            } else {
+                callback.onError("No active authenticated user.");
+            }
+        } catch (Exception e) {
+            callback.onError(e.getLocalizedMessage() != null ? e.getLocalizedMessage() : "Failed to delete account.");
+        }
+    }
 }

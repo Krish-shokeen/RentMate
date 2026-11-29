@@ -59,4 +59,20 @@ public class UserRepository {
             callback.onError(e.getLocalizedMessage() != null ? e.getLocalizedMessage() : "Firestore error.");
         }
     }
+
+    public void deleteUserData(String uid, RepositoryCallback<Void> callback) {
+        try {
+            FirebaseFirestore db = FirebaseFirestore.getInstance();
+            db.collection("users").document(uid)
+                    .delete()
+                    .addOnSuccessListener(aVoid -> {
+                        if (callback != null) callback.onSuccess(null);
+                    })
+                    .addOnFailureListener(e -> {
+                        if (callback != null) callback.onError(e.getLocalizedMessage());
+                    });
+        } catch (Exception e) {
+            if (callback != null) callback.onError("Firestore error.");
+        }
+    }
 }

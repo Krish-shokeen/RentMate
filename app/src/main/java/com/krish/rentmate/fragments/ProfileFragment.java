@@ -67,6 +67,7 @@ public class ProfileFragment extends Fragment {
         });
 
         view.findViewById(R.id.optLogout).setOnClickListener(v -> showLogoutDialog());
+        view.findViewById(R.id.optDeleteAccount).setOnClickListener(v -> showDeleteAccountDialog());
 
         loadUserProfile();
 
@@ -161,6 +162,34 @@ public class ProfileFragment extends Fragment {
                     Intent intent = new Intent(getActivity(), MainActivity.class);
                     intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                     startActivity(intent);
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void showDeleteAccountDialog() {
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Delete Account & Data")
+                .setMessage("This action is permanent. All your profile information, preferences, and notifications will be deleted from RentMate. Are you sure?")
+                .setPositiveButton("Delete Permanently", (dialog, which) -> {
+                    AuthRepository.getInstance().deleteAccount(new RepositoryCallback<Void>() {
+                        @Override
+                        public void onSuccess(Void result) {
+                            if (getView() != null) {
+                                Snackbar.make(getView(), "Account deleted successfully.", Snackbar.LENGTH_LONG).show();
+                            }
+                            Intent intent = new Intent(getActivity(), MainActivity.class);
+                            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                            startActivity(intent);
+                        }
+
+                        @Override
+                        public void onError(String errorMessage) {
+                            if (getView() != null) {
+                                Snackbar.make(getView(), "Deletion failed: " + errorMessage, Snackbar.LENGTH_LONG).show();
+                            }
+                        }
+                    });
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
