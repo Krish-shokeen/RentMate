@@ -29,10 +29,12 @@ import com.google.android.gms.maps.SupportMapFragment;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.chip.ChipGroup;
+import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 import com.google.android.material.slider.Slider;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textfield.TextInputEditText;
 import com.krish.rentmate.R;
+import com.krish.rentmate.activities.AddPropertyActivity;
 import com.krish.rentmate.activities.PropertyDetailsActivity;
 import com.krish.rentmate.adapters.PropertyAdapter;
 import com.krish.rentmate.models.Property;
@@ -101,6 +103,12 @@ public class ExploreFragment extends Fragment implements PropertyAdapter.OnPrope
         rvProperties.setLayoutManager(new LinearLayoutManager(getContext()));
         adapter = new PropertyAdapter(filteredProperties, this);
         rvProperties.setAdapter(adapter);
+
+        ExtendedFloatingActionButton fabAddProperty = view.findViewById(R.id.fabAddProperty);
+        fabAddProperty.setOnClickListener(v -> {
+            Intent intent = new Intent(getActivity(), AddPropertyActivity.class);
+            startActivity(intent);
+        });
 
         // Embed SupportMapFragment
         mapFragment = (SupportMapFragment) getChildFragmentManager().findFragmentById(R.id.mapContainer);

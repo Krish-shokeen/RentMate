@@ -15,9 +15,11 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textfield.TextInputEditText;
 import com.krish.rentmate.R;
+import com.krish.rentmate.activities.CreateRoommateProfileActivity;
 import com.krish.rentmate.activities.RoommateDetailsActivity;
 import com.krish.rentmate.adapters.RoommateAdapter;
 import com.krish.rentmate.models.Roommate;
@@ -51,6 +53,12 @@ public class RoommatesFragment extends Fragment implements RoommateAdapter.OnRoo
         rvRoommates.setLayoutManager(new LinearLayoutManager(getContext()));
         adapter = new RoommateAdapter(filteredRoommates, this);
         rvRoommates.setAdapter(adapter);
+
+        ExtendedFloatingActionButton fabCreateProfile = view.findViewById(R.id.fabCreateProfile);
+        fabCreateProfile.setOnClickListener(v -> {
+            Intent intent = new Intent(getActivity(), CreateRoommateProfileActivity.class);
+            startActivity(intent);
+        });
 
         loadRoommates(etSearch);
 

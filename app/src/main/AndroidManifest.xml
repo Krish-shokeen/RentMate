@@ -99,6 +99,16 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".activities.AddPropertyActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".activities.CreateRoommateProfileActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".activities.PreferencesActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
