@@ -9,6 +9,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
 import com.google.android.material.button.MaterialButton;
 import com.krish.rentmate.R;
 import com.krish.rentmate.models.Roommate;
@@ -75,7 +76,17 @@ public class RecommendedRoommateAdapter extends RecyclerView.Adapter<Recommended
             Roommate r = rec.getRoommate();
             if (r == null) return;
 
-            ivRecAvatar.setImageResource(r.getAvatarResId());
+            int fallbackRes = r.getAvatarResId() != 0 ? r.getAvatarResId() : R.drawable.ic_avatar_placeholder;
+            if (r.getProfileImageUrl() != null && !r.getProfileImageUrl().isEmpty()) {
+                Glide.with(itemView.getContext())
+                        .load(r.getProfileImageUrl())
+                        .placeholder(fallbackRes)
+                        .error(fallbackRes)
+                        .circleCrop()
+                        .into(ivRecAvatar);
+            } else {
+                ivRecAvatar.setImageResource(fallbackRes);
+            }
             tvRecNameAge.setText(String.format(Locale.US, "%s, %d", r.getName(), r.getAge()));
             tvRecProfession.setText(String.format(Locale.US, "%s • %s", r.getProfession(), r.getLocation()));
             tvRoommateMatchScore.setText(String.format(Locale.US, "%d%% Match", rec.getMatchScore()));

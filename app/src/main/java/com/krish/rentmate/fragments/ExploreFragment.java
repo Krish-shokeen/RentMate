@@ -18,14 +18,10 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.gms.maps.GoogleMap;
-import com.google.android.gms.maps.OnMapReadyCallback;
-import com.google.android.gms.maps.SupportMapFragment;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.chip.ChipGroup;
@@ -44,12 +40,15 @@ import com.krish.rentmate.repositories.RepositoryCallback;
 import com.krish.rentmate.utils.LocationHelper;
 import com.krish.rentmate.utils.MapUtils;
 
+import org.osmdroid.util.GeoPoint;
+import org.osmdroid.views.MapView;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
-public class ExploreFragment extends Fragment implements PropertyAdapter.OnPropertyClickListener, OnMapReadyCallback {
+public class ExploreFragment extends Fragment implements PropertyAdapter.OnPropertyClickListener {
 
     private PropertyAdapter adapter;
     private List<Property> allProperties;
@@ -58,10 +57,9 @@ public class ExploreFragment extends Fragment implements PropertyAdapter.OnPrope
     private MaterialButton btnToggleMapList;
     private RecyclerView rvProperties;
     private FrameLayout mapContainer;
-    
-    private GoogleMap googleMap;
-    private SupportMapFragment mapFragment;
+    private MapView osmMapView;
 
+    private TextInputEditText etSearch;
     private boolean isMapMode = false;
     private String currentCategory = "All";
     private int maxBudget = 25000;
@@ -89,7 +87,7 @@ public class ExploreFragment extends Fragment implements PropertyAdapter.OnPrope
         allProperties = new ArrayList<>();
         filteredProperties = new ArrayList<>();
 
-        TextInputEditText etSearch = view.findViewById(R.id.etSearch);
+        etSearch = view.findViewById(R.id.etSearch);
         MaterialCardView btnFilter = view.findViewById(R.id.btnFilter);
         MaterialCardView btnMyLocation = view.findViewById(R.id.btnMyLocation);
         ChipGroup chipGroupCategories = view.findViewById(R.id.chipGroupCategories);
@@ -110,15 +108,12 @@ public class ExploreFragment extends Fragment implements PropertyAdapter.OnPrope
             startActivity(intent);
         });
 
-        // Embed SupportMapFragment
-        mapFragment = (SupportMapFragment) getChildFragmentManager().findFragmentById(R.id.mapContainer);
-        if (mapFragment == null) {
-            mapFragment = SupportMapFragment.newInstance();
-            getChildFragmentManager().beginTransaction()
-                    .replace(R.id.mapContainer, mapFragment)
-                    .commit();
+        // Embed OpenStreetMap (osmdroid - no API key / billing required)
+        if (getContext() != null) {
+            osmMapView = MapUtils.createOsmMapView(requireContext());
+            mapContainer.removeAllViews();
+            mapContainer.addView(osmMapView);
         }
-        mapFragment.getMapAsync(this);
 
         // Fetch properties from Repository
         loadPropertiesFromRepository(etSearch);
@@ -197,6 +192,10 @@ public class ExploreFragment extends Fragment implements PropertyAdapter.OnPrope
             @Override
             public void onSuccess(Location location) {
                 userLocation = location;
+                if (osmMapView != null) {
+                    osmMapView.getController().animateTo(new GeoPoint(location.getLatitude(), location.getLongitude()));
+                    osmMapView.getController().setZoom(14.0);
+                }
                 if (getView() != null) {
                     Snackbar.make(getView(), "Nearby sorting active for your location!", Snackbar.LENGTH_SHORT).show();
                 }
@@ -268,28 +267,13 @@ public class ExploreFragment extends Fragment implements PropertyAdapter.OnPrope
     }
 
     private void updateMapMarkers() {
-        if (googleMap != null && isMapMode) {
-            MapUtils.populatePropertyMarkers(googleMap, filteredProperties, property -> {
+        if (osmMapView != null && isMapMode) {
+            MapUtils.populatePropertyMarkers(osmMapView, filteredProperties, property -> {
                 Intent intent = new Intent(getActivity(), PropertyDetailsActivity.class);
                 intent.putExtra("property", property);
                 startActivity(intent);
             });
         }
-    }
-
-    @Override
-    public void onMapReady(@NonNull GoogleMap map) {
-        this.googleMap = map;
-        this.googleMap.getUiSettings().setZoomControlsEnabled(true);
-        this.googleMap.getUiSettings().setMyLocationButtonEnabled(true);
-
-        if (getContext() != null && LocationHelper.hasLocationPermission(getContext())) {
-            try {
-                this.googleMap.setMyLocationEnabled(true);
-            } catch (SecurityException ignored) {}
-        }
-
-        updateMapMarkers();
     }
 
     private void showFilterDialog() {
@@ -338,6 +322,25 @@ public class ExploreFragment extends Fragment implements PropertyAdapter.OnPrope
     private void updateResultCount() {
         if (tvResultCount != null) {
             tvResultCount.setText(String.format(Locale.US, "%d Properties available", filteredProperties.size()));
+        }
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (osmMapView != null) {
+            osmMapView.onResume();
+        }
+        if (etSearch != null) {
+            loadPropertiesFromRepository(etSearch);
+        }
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        if (osmMapView != null) {
+            osmMapView.onPause();
         }
     }
 

@@ -1,70 +1,71 @@
 package com.krish.rentmate.utils;
 
 import android.content.Context;
-import android.text.TextUtils;
 
-import com.google.android.gms.maps.CameraUpdateFactory;
-import com.google.android.gms.maps.GoogleMap;
-import com.google.android.gms.maps.model.BitmapDescriptorFactory;
-import com.google.android.gms.maps.model.LatLng;
-import com.google.android.gms.maps.model.LatLngBounds;
-import com.google.android.gms.maps.model.Marker;
-import com.google.android.gms.maps.model.MarkerOptions;
-import com.krish.rentmate.R;
 import com.krish.rentmate.models.Property;
 
+import org.osmdroid.config.Configuration;
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
+import org.osmdroid.util.BoundingBox;
+import org.osmdroid.util.GeoPoint;
+import org.osmdroid.views.MapView;
+import org.osmdroid.views.overlay.Marker;
+
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 public class MapUtils {
 
-    public static boolean isApiKeyConfigured(Context context) {
-        if (context == null) return false;
-        String key = context.getString(R.string.google_maps_key);
-        return !TextUtils.isEmpty(key) && !"YOUR_GOOGLE_MAPS_API_KEY_HERE".equals(key);
+    public static MapView createOsmMapView(Context context) {
+        Configuration.getInstance().setUserAgentValue(context.getPackageName());
+        MapView mapView = new MapView(context);
+        mapView.setTileSource(TileSourceFactory.MAPNIK);
+        mapView.setMultiTouchControls(true);
+        mapView.getController().setZoom(12.0);
+        // Default center (Gurugram) until markers/GPS load
+        mapView.getController().setCenter(new GeoPoint(28.4595, 77.0266));
+        return mapView;
     }
 
-    public static void populatePropertyMarkers(GoogleMap map, List<Property> properties, OnMarkerClickListener listener) {
-        if (map == null || properties == null) return;
-        map.clear();
+    public static void populatePropertyMarkers(MapView mapView, List<Property> properties, OnMarkerClickListener listener) {
+        if (mapView == null || properties == null) return;
+        mapView.getOverlays().clear();
 
-        LatLngBounds.Builder builder = new LatLngBounds.Builder();
-        boolean hasValidMarker = false;
-
+        List<GeoPoint> points = new ArrayList<>();
         for (Property p : properties) {
             if (p.getLatitude() != 0.0 || p.getLongitude() != 0.0) {
-                LatLng pos = new LatLng(p.getLatitude(), p.getLongitude());
-                Marker marker = map.addMarker(new MarkerOptions()
-                        .position(pos)
-                        .title(p.getTitle())
-                        .snippet(String.format(Locale.US, "₹%,d/mo • %s", p.getRent(), p.getType()))
-                        .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE)));
-
-                if (marker != null) {
-                    marker.setTag(p);
-                }
-                builder.include(pos);
-                hasValidMarker = true;
+                GeoPoint pos = new GeoPoint(p.getLatitude(), p.getLongitude());
+                Marker marker = new Marker(mapView);
+                marker.setPosition(pos);
+                marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
+                marker.setTitle(p.getTitle());
+                marker.setSnippet(String.format(Locale.US, "₹%,d/mo • %s (Tap again to open)", p.getRent(), p.getType()));
+                marker.setOnMarkerClickListener((m, mv) -> {
+                    if (m.isInfoWindowShown() && listener != null) {
+                        listener.onPropertyMarkerClick(p);
+                    } else {
+                        m.showInfoWindow();
+                    }
+                    return true;
+                });
+                mapView.getOverlays().add(marker);
+                points.add(pos);
             }
         }
 
-        if (hasValidMarker) {
-            try {
-                map.animateCamera(CameraUpdateFactory.newLatLngBounds(builder.build(), 100));
-            } catch (Exception e) {
-                // If map padding/size issue on load, default to first marker zoom
-                if (!properties.isEmpty() && (properties.get(0).getLatitude() != 0 || properties.get(0).getLongitude() != 0)) {
-                    LatLng defaultPos = new LatLng(properties.get(0).getLatitude(), properties.get(0).getLongitude());
-                    map.moveCamera(CameraUpdateFactory.newLatLngZoom(defaultPos, 12f));
-                }
-            }
+        if (points.size() == 1) {
+            mapView.getController().setZoom(14.5);
+            mapView.getController().setCenter(points.get(0));
+        } else if (points.size() > 1) {
+            BoundingBox box = BoundingBox.fromGeoPoints(points);
+            mapView.post(() -> {
+                try {
+                    mapView.zoomToBoundingBox(box, true, 100);
+                } catch (Exception ignored) {}
+            });
         }
-
-        map.setOnInfoWindowClickListener(marker -> {
-            if (marker.getTag() instanceof Property && listener != null) {
-                listener.onPropertyMarkerClick((Property) marker.getTag());
-            }
-        });
+        mapView.invalidate();
     }
 
     public interface OnMarkerClickListener {

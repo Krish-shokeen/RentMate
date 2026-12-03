@@ -9,6 +9,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
 import com.krish.rentmate.R;
 import com.krish.rentmate.models.Property;
 
@@ -70,7 +71,18 @@ public class PropertyAdapter extends RecyclerView.Adapter<PropertyAdapter.Proper
         }
 
         public void bind(Property property, OnPropertyClickListener listener) {
-            ivPropertyImage.setImageResource(property.getImageResId());
+            int fallbackRes = property.getImageResId() != 0 ? property.getImageResId() : R.drawable.ic_property_placeholder1;
+            if (property.getImageUrls() != null && !property.getImageUrls().isEmpty()
+                    && property.getImageUrls().get(0) != null && !property.getImageUrls().get(0).isEmpty()) {
+                Glide.with(itemView.getContext())
+                        .load(property.getImageUrls().get(0))
+                        .placeholder(fallbackRes)
+                        .error(fallbackRes)
+                        .centerCrop()
+                        .into(ivPropertyImage);
+            } else {
+                ivPropertyImage.setImageResource(fallbackRes);
+            }
             tvPropertyType.setText(property.getType());
             tvPropertyTitle.setText(property.getTitle());
             tvRating.setText(String.valueOf(property.getRating()));

@@ -9,6 +9,8 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
@@ -23,18 +25,62 @@ import com.krish.rentmate.activities.AdminDashboardActivity;
 import com.krish.rentmate.activities.BlockedUsersActivity;
 import com.krish.rentmate.activities.ChatListActivity;
 import com.krish.rentmate.activities.MainActivity;
+import com.krish.rentmate.activities.MyListingsActivity;
+import com.krish.rentmate.activities.NotificationActivity;
+import com.krish.rentmate.activities.PaymentHistoryActivity;
 import com.krish.rentmate.activities.PreferencesActivity;
 import com.krish.rentmate.activities.PropertyVerificationActivity;
+import com.krish.rentmate.activities.RoommateRequestsActivity;
+import com.krish.rentmate.activities.SavedPropertiesActivity;
 import com.krish.rentmate.models.User;
 import com.krish.rentmate.repositories.AuthRepository;
 import com.krish.rentmate.repositories.RepositoryCallback;
+import com.krish.rentmate.repositories.StorageRepository;
 import com.krish.rentmate.repositories.UserRepository;
+
+import java.util.Locale;
 
 public class ProfileFragment extends Fragment {
 
     private ImageView ivProfileImage;
-    private TextView tvName, tvEmail;
+    private TextView tvName, tvEmail, tvStudentBadge;
     private User currentUserProfile;
+
+    private final ActivityResultLauncher<String> pickProfilePhotoLauncher =
+            registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
+                if (uri == null || getContext() == null) return;
+                FirebaseUser fbUser = AuthRepository.getInstance().getCurrentUser();
+                if (fbUser == null) return;
+
+                Glide.with(getContext()).load(uri).circleCrop().into(ivProfileImage);
+                StorageRepository.getInstance().uploadProfileImage(fbUser.getUid(), uri, new RepositoryCallback<String>() {
+                    @Override
+                    public void onSuccess(String downloadUrl) {
+                        User user = currentUserProfile != null ? currentUserProfile :
+                                new User(fbUser.getUid(), tvName.getText().toString(), fbUser.getEmail(), "");
+                        user.setProfileImageUrl(downloadUrl);
+                        UserRepository.getInstance().updateUserProfile(user, new RepositoryCallback<Void>() {
+                            @Override
+                            public void onSuccess(Void result) {
+                                currentUserProfile = user;
+                                if (getView() != null) {
+                                    Snackbar.make(getView(), "Profile photo updated!", Snackbar.LENGTH_SHORT).show();
+                                }
+                            }
+
+                            @Override
+                            public void onError(String errorMessage) {}
+                        });
+                    }
+
+                    @Override
+                    public void onError(String errorMessage) {
+                        if (getView() != null) {
+                            Snackbar.make(getView(), "Upload failed: " + errorMessage, Snackbar.LENGTH_SHORT).show();
+                        }
+                    }
+                });
+            });
 
     @Nullable
     @Override
@@ -44,45 +90,42 @@ public class ProfileFragment extends Fragment {
         ivProfileImage = view.findViewById(R.id.ivProfileImage);
         tvName = view.findViewById(R.id.tvName);
         tvEmail = view.findViewById(R.id.tvEmail);
+        tvStudentBadge = view.findViewById(R.id.tvStudentBadge);
         MaterialButton btnEditProfile = view.findViewById(R.id.btnEditProfile);
 
-        View.OnClickListener placeholderListener = v -> {
-            if (getView() != null) {
-                Snackbar.make(getView(), "This feature will be available in a future update.", Snackbar.LENGTH_SHORT).show();
-            }
-        };
-
+        ivProfileImage.setOnClickListener(v -> pickProfilePhotoLauncher.launch("image/*"));
         btnEditProfile.setOnClickListener(v -> showEditProfileDialog());
-        view.findViewById(R.id.optListings).setOnClickListener(placeholderListener);
-        view.findViewById(R.id.optSaved).setOnClickListener(placeholderListener);
-        view.findViewById(R.id.optRequests).setOnClickListener(placeholderListener);
-        view.findViewById(R.id.optExpenseHistory).setOnClickListener(placeholderListener);
-        view.findViewById(R.id.optNotifications).setOnClickListener(placeholderListener);
+        tvStudentBadge.setOnClickListener(v -> showStudentVerificationDialog());
 
-        view.findViewById(R.id.optChats).setOnClickListener(v -> {
-            Intent intent = new Intent(getActivity(), ChatListActivity.class);
-            startActivity(intent);
-        });
+        view.findViewById(R.id.optListings).setOnClickListener(v ->
+                startActivity(new Intent(getActivity(), MyListingsActivity.class)));
 
-        view.findViewById(R.id.optPreferences).setOnClickListener(v -> {
-            Intent intent = new Intent(getActivity(), PreferencesActivity.class);
-            startActivity(intent);
-        });
+        view.findViewById(R.id.optSaved).setOnClickListener(v ->
+                startActivity(new Intent(getActivity(), SavedPropertiesActivity.class)));
 
-        view.findViewById(R.id.optVerification).setOnClickListener(v -> {
-            Intent intent = new Intent(getActivity(), PropertyVerificationActivity.class);
-            startActivity(intent);
-        });
+        view.findViewById(R.id.optRequests).setOnClickListener(v ->
+                startActivity(new Intent(getActivity(), RoommateRequestsActivity.class)));
 
-        view.findViewById(R.id.optBlocked).setOnClickListener(v -> {
-            Intent intent = new Intent(getActivity(), BlockedUsersActivity.class);
-            startActivity(intent);
-        });
+        view.findViewById(R.id.optExpenseHistory).setOnClickListener(v ->
+                startActivity(new Intent(getActivity(), PaymentHistoryActivity.class)));
 
-        view.findViewById(R.id.optAdmin).setOnClickListener(v -> {
-            Intent intent = new Intent(getActivity(), AdminDashboardActivity.class);
-            startActivity(intent);
-        });
+        view.findViewById(R.id.optNotifications).setOnClickListener(v ->
+                startActivity(new Intent(getActivity(), NotificationActivity.class)));
+
+        view.findViewById(R.id.optChats).setOnClickListener(v ->
+                startActivity(new Intent(getActivity(), ChatListActivity.class)));
+
+        view.findViewById(R.id.optPreferences).setOnClickListener(v ->
+                startActivity(new Intent(getActivity(), PreferencesActivity.class)));
+
+        view.findViewById(R.id.optVerification).setOnClickListener(v ->
+                startActivity(new Intent(getActivity(), PropertyVerificationActivity.class)));
+
+        view.findViewById(R.id.optBlocked).setOnClickListener(v ->
+                startActivity(new Intent(getActivity(), BlockedUsersActivity.class)));
+
+        view.findViewById(R.id.optAdmin).setOnClickListener(v ->
+                startActivity(new Intent(getActivity(), AdminDashboardActivity.class)));
 
         view.findViewById(R.id.optLogout).setOnClickListener(v -> showLogoutDialog());
         view.findViewById(R.id.optDeleteAccount).setOnClickListener(v -> showDeleteAccountDialog());
@@ -95,8 +138,12 @@ public class ProfileFragment extends Fragment {
     private void loadUserProfile() {
         FirebaseUser fbUser = AuthRepository.getInstance().getCurrentUser();
         if (fbUser != null) {
-            tvEmail.setText(fbUser.getEmail() != null ? fbUser.getEmail() : "krish@example.com");
-            tvName.setText(fbUser.getDisplayName() != null && !fbUser.getDisplayName().isEmpty() ? fbUser.getDisplayName() : "Krish");
+            tvEmail.setText(fbUser.getEmail() != null ? fbUser.getEmail() : "");
+            tvName.setText(fbUser.getDisplayName() != null && !fbUser.getDisplayName().isEmpty() ? fbUser.getDisplayName() : "Student");
+
+            // Auto-detect if primary email is an academic domain
+            String primaryEmail = fbUser.getEmail() != null ? fbUser.getEmail().toLowerCase(Locale.US) : "";
+            boolean isAcademicPrimary = isAcademicEmail(primaryEmail) && fbUser.isEmailVerified();
 
             UserRepository.getInstance().getUserProfile(fbUser.getUid(), new RepositoryCallback<User>() {
                 @Override
@@ -106,8 +153,14 @@ public class ProfileFragment extends Fragment {
                         if (user.getName() != null && !user.getName().isEmpty()) {
                             tvName.setText(user.getName());
                         }
+                        if (isAcademicPrimary && !user.isCollegeVerified()) {
+                            user.setCollegeVerified(true);
+                            user.setVerifiedCollegeEmail(primaryEmail);
+                            UserRepository.getInstance().updateUserProfile(user, null);
+                        }
+                        updateStudentBadge(user);
                         if (user.getProfileImageUrl() != null && !user.getProfileImageUrl().isEmpty() && getContext() != null) {
-                            Glide.with(getContext()).load(user.getProfileImageUrl()).placeholder(R.drawable.ic_avatar_placeholder).into(ivProfileImage);
+                            Glide.with(getContext()).load(user.getProfileImageUrl()).circleCrop().placeholder(R.drawable.ic_avatar_placeholder).into(ivProfileImage);
                         }
                     }
                 }
@@ -116,6 +169,77 @@ public class ProfileFragment extends Fragment {
                 public void onError(String errorMessage) {}
             });
         }
+    }
+
+    private void updateStudentBadge(User user) {
+        if (tvStudentBadge == null || getContext() == null) return;
+        if (user != null && user.isCollegeVerified()) {
+            String collegeText = (user.getCollege() != null && !user.getCollege().isEmpty()) ? user.getCollege() : "Campus";
+            tvStudentBadge.setText("Verified Student • " + collegeText + " ✓");
+            tvStudentBadge.setTextColor(getContext().getColor(R.color.emerald));
+        } else {
+            tvStudentBadge.setText("Verify Student (.edu / .ac.in) Email");
+            tvStudentBadge.setTextColor(getContext().getColor(R.color.primary));
+        }
+    }
+
+    public static boolean isAcademicEmail(String email) {
+        if (email == null) return false;
+        String lower = email.trim().toLowerCase(Locale.US);
+        return lower.contains("@") && (lower.endsWith(".edu") || lower.endsWith(".ac.in") || lower.endsWith(".edu.in") || lower.endsWith(".ac.uk"));
+    }
+
+    private void showStudentVerificationDialog() {
+        if (getContext() == null) return;
+        FirebaseUser fbUser = AuthRepository.getInstance().getCurrentUser();
+        if (fbUser == null) return;
+
+        final EditText input = new EditText(requireContext());
+        input.setHint("e.g. name@iitd.ac.in or student@uni.edu");
+        if (currentUserProfile != null && currentUserProfile.getVerifiedCollegeEmail() != null) {
+            input.setText(currentUserProfile.getVerifiedCollegeEmail());
+        }
+
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Student Campus Verification")
+                .setMessage("Enter your official university email (.edu, .ac.in, .edu.in) to earn the Verified Student badge.")
+                .setView(input)
+                .setPositiveButton("Verify", (d, w) -> {
+                    String collegeEmail = input.getText().toString().trim();
+                    if (!isAcademicEmail(collegeEmail)) {
+                        if (getView() != null) {
+                            Snackbar.make(getView(), "Please use a valid academic email (.edu / .ac.in / .edu.in).", Snackbar.LENGTH_LONG).show();
+                        }
+                        return;
+                    }
+                    User user = currentUserProfile != null ? currentUserProfile :
+                            new User(fbUser.getUid(), tvName.getText().toString(), fbUser.getEmail(), "");
+                    user.setCollegeVerified(true);
+                    user.setVerifiedCollegeEmail(collegeEmail);
+                    if (user.getCollege() == null || user.getCollege().isEmpty()) {
+                        String domain = collegeEmail.substring(collegeEmail.indexOf('@') + 1);
+                        user.setCollege(domain);
+                    }
+                    UserRepository.getInstance().updateUserProfile(user, new RepositoryCallback<Void>() {
+                        @Override
+                        public void onSuccess(Void result) {
+                            currentUserProfile = user;
+                            updateStudentBadge(user);
+                            if (getView() != null) {
+                                Snackbar.make(getView(), "Student badge verified!", Snackbar.LENGTH_SHORT).show();
+                            }
+                        }
+
+                        @Override
+                        public void onError(String errorMessage) {
+                            if (getView() != null) {
+                                Snackbar.make(getView(), errorMessage, Snackbar.LENGTH_SHORT).show();
+                            }
+                        }
+                    });
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void showEditProfileDialog() {
@@ -158,6 +282,7 @@ public class ProfileFragment extends Fragment {
                         @Override
                         public void onSuccess(Void result) {
                             currentUserProfile = user;
+                            updateStudentBadge(user);
                             if (getView() != null) Snackbar.make(getView(), "Profile updated successfully!", Snackbar.LENGTH_SHORT).show();
                         }
 

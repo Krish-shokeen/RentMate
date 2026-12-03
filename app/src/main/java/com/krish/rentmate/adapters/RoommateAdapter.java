@@ -9,6 +9,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
@@ -75,7 +76,17 @@ public class RoommateAdapter extends RecyclerView.Adapter<RoommateAdapter.Roomma
         }
 
         public void bind(Roommate roommate, OnRoommateClickListener listener) {
-            ivAvatar.setImageResource(roommate.getAvatarResId());
+            int fallbackRes = roommate.getAvatarResId() != 0 ? roommate.getAvatarResId() : R.drawable.ic_avatar_placeholder;
+            if (roommate.getProfileImageUrl() != null && !roommate.getProfileImageUrl().isEmpty()) {
+                Glide.with(itemView.getContext())
+                        .load(roommate.getProfileImageUrl())
+                        .placeholder(fallbackRes)
+                        .error(fallbackRes)
+                        .circleCrop()
+                        .into(ivAvatar);
+            } else {
+                ivAvatar.setImageResource(fallbackRes);
+            }
             tvNameAge.setText(String.format(Locale.US, "%s, %d", roommate.getName(), roommate.getAge()));
             tvProfession.setText(roommate.getProfession());
             tvLocationBudget.setText(String.format(Locale.US, "%s • ₹%dk–₹%dk", 

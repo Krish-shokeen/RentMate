@@ -53,6 +53,20 @@
                     android:textSize="14sp"
                     android:layout_marginTop="2dp" />
 
+                <TextView
+                    android:id="@+id/tvStudentBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Verify Student (.edu / .ac.in) Email"
+                    android:textColor="@color/primary"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="4dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/ic_logo"
+                    android:backgroundTint="@color/light_gray" />
+
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnEditProfile"
                     style="@style/Widget.RentMate.Button.Outlined"

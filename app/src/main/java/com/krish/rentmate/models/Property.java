@@ -15,7 +15,10 @@ public class Property implements Serializable {
     private double latitude;
     private double longitude;
     private int rent;
+    private int deposit;
     private float rating;
+    private int reviewCount;
+    private boolean verified;
     private String type;
     private int bedrooms;
     private int bathrooms;
@@ -88,8 +91,17 @@ public class Property implements Serializable {
     public int getRent() { return rent; }
     public void setRent(int rent) { this.rent = rent; }
 
+    public int getDeposit() { return deposit; }
+    public void setDeposit(int deposit) { this.deposit = deposit; }
+
     public float getRating() { return rating; }
     public void setRating(float rating) { this.rating = rating; }
+
+    public int getReviewCount() { return reviewCount; }
+    public void setReviewCount(int reviewCount) { this.reviewCount = reviewCount; }
+
+    public boolean isVerified() { return verified; }
+    public void setVerified(boolean verified) { this.verified = verified; }
 
     public String getType() { return type; }
     public void setType(String type) { this.type = type; }

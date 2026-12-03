@@ -19,10 +19,6 @@
         android:theme="@style/Theme.RentMate">
 
         <meta-data
-            android:name="com.google.android.geo.API_KEY"
-            android:value="@string/google_maps_key" />
-
-        <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="rentmate_general_channel" />
 
@@ -130,6 +126,21 @@
 
         <activity
             android:name=".activities.AdminDashboardActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".activities.MyListingsActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".activities.SavedPropertiesActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".activities.RoommateRequestsActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 

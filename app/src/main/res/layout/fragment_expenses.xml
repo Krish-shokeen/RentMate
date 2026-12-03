@@ -261,6 +261,28 @@
                     android:text="Set Reminder"
                     app:icon="@drawable/ic_notifications"
                     app:iconTint="@color/primary"
+                    android:paddingHorizontal="14dp"
+                    android:layout_marginEnd="8dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnHousehold"
+                    style="@style/Widget.RentMate.Button.Outlined"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Household"
+                    app:icon="@drawable/ic_people"
+                    app:iconTint="@color/primary"
+                    android:paddingHorizontal="14dp"
+                    android:layout_marginEnd="8dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSettleUp"
+                    style="@style/Widget.RentMate.Button.Outlined"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Settle Up"
+                    app:icon="@drawable/ic_check"
+                    app:iconTint="@color/emerald"
                     android:paddingHorizontal="14dp" />
             </LinearLayout>
         </HorizontalScrollView>

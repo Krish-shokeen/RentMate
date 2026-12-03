@@ -37,6 +37,11 @@ public class RecordPaymentActivity extends AppCompatActivity {
         etPaymentMethod = findViewById(R.id.etPaymentMethod);
         etReferenceId = findViewById(R.id.etReferenceId);
 
+        double prefill = getIntent().getDoubleExtra("prefill_amount", 0.0);
+        if (prefill > 0) {
+            etPaymentAmount.setText(String.valueOf(prefill));
+        }
+
         MaterialButton btnSubmitPayment = findViewById(R.id.btnSubmitPayment);
         btnSubmitPayment.setOnClickListener(v -> submitPayment());
     }

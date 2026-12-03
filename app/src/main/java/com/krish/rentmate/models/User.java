@@ -9,6 +9,8 @@ public class User implements Serializable {
     private String phone;
     private String profileImageUrl;
     private String college;
+    private boolean collegeVerified;
+    private String verifiedCollegeEmail;
     private String occupation;
     private String location;
     private int budgetMin;
@@ -48,6 +50,12 @@ public class User implements Serializable {
 
     public String getCollege() { return college; }
     public void setCollege(String college) { this.college = college; }
+
+    public boolean isCollegeVerified() { return collegeVerified; }
+    public void setCollegeVerified(boolean collegeVerified) { this.collegeVerified = collegeVerified; }
+
+    public String getVerifiedCollegeEmail() { return verifiedCollegeEmail; }
+    public void setVerifiedCollegeEmail(String verifiedCollegeEmail) { this.verifiedCollegeEmail = verifiedCollegeEmail; }
 
     public String getOccupation() { return occupation; }
     public void setOccupation(String occupation) { this.occupation = occupation; }

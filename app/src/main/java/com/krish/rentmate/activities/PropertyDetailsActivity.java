@@ -1,36 +1,49 @@
 package com.krish.rentmate.activities;
 
+import android.app.DatePickerDialog;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.RatingBar;
 import android.widget.TextView;
 
-import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.google.android.gms.maps.CameraUpdateFactory;
-import com.google.android.gms.maps.GoogleMap;
-import com.google.android.gms.maps.OnMapReadyCallback;
-import com.google.android.gms.maps.SupportMapFragment;
-import com.google.android.gms.maps.model.BitmapDescriptorFactory;
-import com.google.android.gms.maps.model.LatLng;
-import com.google.android.gms.maps.model.MarkerOptions;
+import com.bumptech.glide.Glide;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.firebase.auth.FirebaseUser;
 import com.krish.rentmate.R;
+import com.krish.rentmate.models.ChatMessage;
 import com.krish.rentmate.models.Conversation;
 import com.krish.rentmate.models.Property;
+import com.krish.rentmate.models.Review;
 import com.krish.rentmate.repositories.AuthRepository;
 import com.krish.rentmate.repositories.ChatRepository;
+import com.krish.rentmate.repositories.PropertyRepository;
 import com.krish.rentmate.repositories.RepositoryCallback;
+import com.krish.rentmate.repositories.ReviewRepository;
+import com.krish.rentmate.utils.MapUtils;
 
+import org.osmdroid.util.GeoPoint;
+import org.osmdroid.views.MapView;
+import org.osmdroid.views.overlay.Marker;
+
+import java.util.Calendar;
+import java.util.List;
 import java.util.Locale;
 
-public class PropertyDetailsActivity extends AppCompatActivity implements OnMapReadyCallback {
+public class PropertyDetailsActivity extends AppCompatActivity {
 
     private Property property;
+    private TextView tvDetailRating, tvReviewsSummary;
+    private MapView detailOsmMap;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -45,36 +58,51 @@ public class PropertyDetailsActivity extends AppCompatActivity implements OnMapR
 
         TextView tvDetailTitle = findViewById(R.id.tvDetailTitle);
         TextView tvDetailLocation = findViewById(R.id.tvDetailLocation);
+        TextView tvVerifiedBadge = findViewById(R.id.tvVerifiedBadge);
         TextView tvDetailRent = findViewById(R.id.tvDetailRent);
-        TextView tvDetailRating = findViewById(R.id.tvDetailRating);
+        tvDetailRating = findViewById(R.id.tvDetailRating);
         TextView tvDetailBeds = findViewById(R.id.tvDetailBeds);
         TextView tvDetailBaths = findViewById(R.id.tvDetailBaths);
         TextView tvDetailFurnishing = findViewById(R.id.tvDetailFurnishing);
         TextView tvDetailDescription = findViewById(R.id.tvDetailDescription);
         TextView tvDetailAmenities = findViewById(R.id.tvDetailAmenities);
+        TextView tvWriteReview = findViewById(R.id.tvWriteReview);
+        tvReviewsSummary = findViewById(R.id.tvReviewsSummary);
 
         MaterialButton btnOpenMaps = findViewById(R.id.btnOpenMaps);
         MaterialButton btnGetDirections = findViewById(R.id.btnGetDirections);
+        MaterialButton btnReportProperty = findViewById(R.id.btnReportProperty);
+        MaterialButton btnScheduleVisit = findViewById(R.id.btnScheduleVisit);
         MaterialButton btnContactOwner = findViewById(R.id.btnContactOwner);
 
         btnBack.setOnClickListener(v -> finish());
 
-        // Embed map fragment
-        SupportMapFragment mapFragment = (SupportMapFragment) getSupportFragmentManager().findFragmentById(R.id.detailMapContainer);
-        if (mapFragment == null) {
-            mapFragment = SupportMapFragment.newInstance();
-            getSupportFragmentManager().beginTransaction()
-                    .replace(R.id.detailMapContainer, mapFragment)
-                    .commit();
-        }
-        mapFragment.getMapAsync(this);
+        FrameLayout detailMapContainer = findViewById(R.id.detailMapContainer);
+        detailOsmMap = MapUtils.createOsmMapView(this);
+        detailMapContainer.removeAllViews();
+        detailMapContainer.addView(detailOsmMap);
 
         if (property != null) {
-            ivDetailImage.setImageResource(property.getImageResId());
+            int fallbackRes = property.getImageResId() != 0 ? property.getImageResId() : R.drawable.ic_property_placeholder1;
+            if (property.getImageUrls() != null && !property.getImageUrls().isEmpty()
+                    && property.getImageUrls().get(0) != null && !property.getImageUrls().get(0).isEmpty()) {
+                Glide.with(this)
+                        .load(property.getImageUrls().get(0))
+                        .placeholder(fallbackRes)
+                        .error(fallbackRes)
+                        .centerCrop()
+                        .into(ivDetailImage);
+            } else {
+                ivDetailImage.setImageResource(fallbackRes);
+            }
+
             tvDetailTitle.setText(property.getTitle());
             tvDetailLocation.setText(property.getLocation());
-            tvDetailRent.setText(String.format(Locale.US, "₹%,d / month", property.getRent()));
-            tvDetailRating.setText(String.valueOf(property.getRating()));
+            tvVerifiedBadge.setVisibility(property.isVerified() ? View.VISIBLE : View.GONE);
+            String depositSuffix = property.getDeposit() > 0
+                    ? String.format(Locale.US, " (Dep: ₹%,d)", property.getDeposit()) : "";
+            tvDetailRent.setText(String.format(Locale.US, "₹%,d / mo%s", property.getRent(), depositSuffix));
+            tvDetailRating.setText(String.format(Locale.US, "%.1f", property.getRating()));
             tvDetailBeds.setText(String.format(Locale.US, "%d Bedroom%s", property.getBedrooms(), property.getBedrooms() > 1 ? "s" : ""));
             tvDetailBaths.setText(String.format(Locale.US, "%d Bathroom%s", property.getBathrooms(), property.getBathrooms() > 1 ? "s" : ""));
             tvDetailFurnishing.setText(property.getFurnishing());
@@ -86,17 +114,141 @@ public class PropertyDetailsActivity extends AppCompatActivity implements OnMapR
             btnDetailFavorite.setOnClickListener(v -> {
                 property.setFavorite(!property.isFavorite());
                 btnDetailFavorite.setImageResource(property.isFavorite() ? R.drawable.ic_heart_filled : R.drawable.ic_heart_outline);
+                if (AuthRepository.getInstance().isUserAuthenticated()) {
+                    String uid = AuthRepository.getInstance().getCurrentUser().getUid();
+                    PropertyRepository.getInstance().toggleFavorite(uid, property.getId(), property.isFavorite(), new RepositoryCallback<Void>() {
+                        @Override
+                        public void onSuccess(Void result) {}
+
+                        @Override
+                        public void onError(String errorMessage) {}
+                    });
+                }
                 Snackbar.make(v, property.isFavorite() ? "Saved to favorites!" : "Removed from favorites", Snackbar.LENGTH_SHORT).show();
             });
+
+            loadReviews();
+            setupOsmMarker();
         }
 
         btnOpenMaps.setOnClickListener(v -> openInGoogleMaps());
         btnGetDirections.setOnClickListener(v -> openDirectionsInMaps());
-
-        btnContactOwner.setOnClickListener(v -> messageOwner());
+        tvWriteReview.setOnClickListener(v -> showWriteReviewDialog());
+        btnReportProperty.setOnClickListener(v -> {
+            if (property == null) return;
+            Intent intent = new Intent(this, ReportActivity.class);
+            intent.putExtra("targetPropertyId", property.getId());
+            intent.putExtra("targetUserId", property.getOwnerId());
+            startActivity(intent);
+        });
+        btnScheduleVisit.setOnClickListener(v -> scheduleVisit());
+        btnContactOwner.setOnClickListener(v -> messageOwner(null));
     }
 
-    private void messageOwner() {
+    private void loadReviews() {
+        if (property == null || property.getId() == null) return;
+        ReviewRepository.getInstance().getPropertyReviews(property.getId(), new RepositoryCallback<List<Review>>() {
+            @Override
+            public void onSuccess(List<Review> result) {
+                if (result == null || result.isEmpty()) {
+                    tvReviewsSummary.setText("No reviews yet. Be the first student to review!");
+                    return;
+                }
+                float sum = 0;
+                StringBuilder sb = new StringBuilder();
+                int count = 0;
+                for (Review r : result) {
+                    sum += r.getRating();
+                    if (count < 3) {
+                        sb.append(String.format(Locale.US, "• %s (%.1f★): %s\n",
+                                r.getReviewerName() != null ? r.getReviewerName() : "Student",
+                                r.getRating(),
+                                r.getComment() != null ? r.getComment() : ""));
+                    }
+                    count++;
+                }
+                float avg = sum / result.size();
+                tvDetailRating.setText(String.format(Locale.US, "%.1f", avg));
+                tvReviewsSummary.setText(sb.toString().trim());
+            }
+
+            @Override
+            public void onError(String errorMessage) {}
+        });
+    }
+
+    private void showWriteReviewDialog() {
+        if (property == null) return;
+        if (!AuthRepository.getInstance().isUserAuthenticated()) {
+            Snackbar.make(tvReviewsSummary, "Please log in to write a review.", Snackbar.LENGTH_SHORT).show();
+            return;
+        }
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(48, 24, 48, 12);
+
+        RatingBar ratingBar = new RatingBar(this, null, android.R.attr.ratingBarStyleIndicator);
+        ratingBar.setIsIndicator(false);
+        ratingBar.setNumStars(5);
+        ratingBar.setStepSize(0.5f);
+        ratingBar.setRating(5.0f);
+        layout.addView(ratingBar);
+
+        EditText etComment = new EditText(this);
+        etComment.setHint("Share your experience (safety, landlord, Wi-Fi...)");
+        layout.addView(etComment);
+
+        new AlertDialog.Builder(this)
+                .setTitle("Review " + property.getTitle())
+                .setView(layout)
+                .setPositiveButton("Submit", (d, w) -> {
+                    FirebaseUser user = AuthRepository.getInstance().getCurrentUser();
+                    String name = user.getDisplayName() != null && !user.getDisplayName().isEmpty()
+                            ? user.getDisplayName() : "Student";
+                    Review rev = new Review(
+                            "rev_" + System.currentTimeMillis(),
+                            property.getId(),
+                            user.getUid(),
+                            name,
+                            ratingBar.getRating(),
+                            etComment.getText().toString().trim()
+                    );
+                    ReviewRepository.getInstance().addReview(rev, new RepositoryCallback<Void>() {
+                        @Override
+                        public void onSuccess(Void result) {
+                            Snackbar.make(tvReviewsSummary, "Review posted!", Snackbar.LENGTH_SHORT).show();
+                            loadReviews();
+                        }
+
+                        @Override
+                        public void onError(String errorMessage) {
+                            Snackbar.make(tvReviewsSummary, errorMessage, Snackbar.LENGTH_SHORT).show();
+                        }
+                    });
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void scheduleVisit() {
+        if (property == null) return;
+        Calendar cal = Calendar.getInstance();
+        DatePickerDialog picker = new DatePickerDialog(
+                this,
+                (view, year, month, dayOfMonth) -> {
+                    String dateStr = String.format(Locale.US, "%04d-%02d-%02d", year, month + 1, dayOfMonth);
+                    String visitMsg = "Hi! I'd like to schedule a flat visit for '" + property.getTitle() + "' on " + dateStr + ". Is that slot available?";
+                    messageOwner(visitMsg);
+                },
+                cal.get(Calendar.YEAR),
+                cal.get(Calendar.MONTH),
+                cal.get(Calendar.DAY_OF_MONTH)
+        );
+        picker.getDatePicker().setMinDate(System.currentTimeMillis());
+        picker.show();
+    }
+
+    private void messageOwner(String initialMessage) {
         if (property == null) return;
 
         if (!AuthRepository.getInstance().isUserAuthenticated()) {
@@ -106,11 +258,11 @@ public class PropertyDetailsActivity extends AppCompatActivity implements OnMapR
 
         FirebaseUser currentUser = AuthRepository.getInstance().getCurrentUser();
         String currentUid = currentUser.getUid();
-        String currentName = currentUser.getDisplayName() != null && !currentUser.getDisplayName().isEmpty() ? 
+        String currentName = currentUser.getDisplayName() != null && !currentUser.getDisplayName().isEmpty() ?
                 currentUser.getDisplayName() : "RentMate User";
         String currentImage = currentUser.getPhotoUrl() != null ? currentUser.getPhotoUrl().toString() : "";
 
-        String ownerUid = property.getOwnerId() != null && !property.getOwnerId().isEmpty() ? 
+        String ownerUid = property.getOwnerId() != null && !property.getOwnerId().isEmpty() ?
                 property.getOwnerId() : "landlord_owner_1";
 
         if (currentUid.equals(ownerUid)) {
@@ -119,15 +271,18 @@ public class PropertyDetailsActivity extends AppCompatActivity implements OnMapR
         }
 
         String ownerName = "Property Owner (" + property.getTitle() + ")";
-        String ownerImage = "";
 
         ChatRepository.getInstance().getOrCreateConversation(
                 currentUid, currentName, currentImage,
-                ownerUid, ownerName, ownerImage,
+                ownerUid, ownerName, "",
                 "property", property.getId(),
                 new RepositoryCallback<Conversation>() {
                     @Override
                     public void onSuccess(Conversation conversation) {
+                        if (initialMessage != null && !initialMessage.isEmpty()) {
+                            ChatMessage msg = new ChatMessage("msg_" + System.currentTimeMillis(), currentUid, initialMessage);
+                            ChatRepository.getInstance().sendMessage(conversation.getConversationId(), msg, currentUid, ownerUid, null);
+                        }
                         Intent intent = new Intent(PropertyDetailsActivity.this, ChatActivity.class);
                         intent.putExtra("conversation", conversation);
                         startActivity(intent);
@@ -141,24 +296,37 @@ public class PropertyDetailsActivity extends AppCompatActivity implements OnMapR
         );
     }
 
-    @Override
-    public void onMapReady(@NonNull GoogleMap googleMap) {
-        if (property != null && (property.getLatitude() != 0.0 || property.getLongitude() != 0.0)) {
-            LatLng pos = new LatLng(property.getLatitude(), property.getLongitude());
-            googleMap.addMarker(new MarkerOptions()
-                    .position(pos)
-                    .title(property.getTitle())
-                    .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE)));
-            googleMap.moveCamera(CameraUpdateFactory.newLatLngZoom(pos, 14f));
+    private void setupOsmMarker() {
+        if (detailOsmMap != null && property != null && (property.getLatitude() != 0.0 || property.getLongitude() != 0.0)) {
+            GeoPoint pos = new GeoPoint(property.getLatitude(), property.getLongitude());
+            Marker marker = new Marker(detailOsmMap);
+            marker.setPosition(pos);
+            marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
+            marker.setTitle(property.getTitle());
+            detailOsmMap.getOverlays().add(marker);
+            detailOsmMap.getController().setZoom(15.0);
+            detailOsmMap.getController().setCenter(pos);
+            detailOsmMap.invalidate();
         }
-        googleMap.getUiSettings().setMapToolbarEnabled(false);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (detailOsmMap != null) detailOsmMap.onResume();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (detailOsmMap != null) detailOsmMap.onPause();
     }
 
     private void openInGoogleMaps() {
         if (property != null && (property.getLatitude() != 0.0 || property.getLongitude() != 0.0)) {
-            String uriStr = String.format(Locale.US, "geo:%f,%f?q=%f,%f(%s)", 
-                    property.getLatitude(), property.getLongitude(), 
-                    property.getLatitude(), property.getLongitude(), 
+            String uriStr = String.format(Locale.US, "geo:%f,%f?q=%f,%f(%s)",
+                    property.getLatitude(), property.getLongitude(),
+                    property.getLatitude(), property.getLongitude(),
                     Uri.encode(property.getTitle()));
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(uriStr));
             intent.setPackage("com.google.android.apps.maps");

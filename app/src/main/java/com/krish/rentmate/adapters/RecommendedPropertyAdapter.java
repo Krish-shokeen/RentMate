@@ -9,6 +9,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
 import com.krish.rentmate.R;
 import com.krish.rentmate.models.Property;
 import com.krish.rentmate.models.PropertyRecommendation;
@@ -72,7 +73,18 @@ public class RecommendedPropertyAdapter extends RecyclerView.Adapter<Recommended
             Property p = rec.getProperty();
             if (p == null) return;
 
-            ivRecPropertyImage.setImageResource(p.getImageResId());
+            int fallbackRes = p.getImageResId() != 0 ? p.getImageResId() : R.drawable.ic_property_placeholder1;
+            if (p.getImageUrls() != null && !p.getImageUrls().isEmpty()
+                    && p.getImageUrls().get(0) != null && !p.getImageUrls().get(0).isEmpty()) {
+                Glide.with(itemView.getContext())
+                        .load(p.getImageUrls().get(0))
+                        .placeholder(fallbackRes)
+                        .error(fallbackRes)
+                        .centerCrop()
+                        .into(ivRecPropertyImage);
+            } else {
+                ivRecPropertyImage.setImageResource(fallbackRes);
+            }
             tvMatchScore.setText(String.format(Locale.US, "%d%% Match", rec.getMatchScore()));
             tvRecTitle.setText(p.getTitle());
             tvRecRentLocation.setText(String.format(Locale.US, "₹%,d/mo • %s", p.getRent(), p.getLocation()));

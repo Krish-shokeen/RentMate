@@ -22,14 +22,18 @@ import com.krish.rentmate.R;
 import com.krish.rentmate.activities.CreateRoommateProfileActivity;
 import com.krish.rentmate.activities.RoommateDetailsActivity;
 import com.krish.rentmate.adapters.RoommateAdapter;
+import com.krish.rentmate.models.BlockedUser;
 import com.krish.rentmate.models.Roommate;
 import com.krish.rentmate.repositories.AuthRepository;
+import com.krish.rentmate.repositories.BlockRepository;
 import com.krish.rentmate.repositories.RepositoryCallback;
 import com.krish.rentmate.repositories.RoommateRepository;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 public class RoommatesFragment extends Fragment implements RoommateAdapter.OnRoommateClickListener {
 
@@ -37,6 +41,8 @@ public class RoommatesFragment extends Fragment implements RoommateAdapter.OnRoo
     private List<Roommate> allRoommates;
     private List<Roommate> filteredRoommates;
     private TextView tvCount;
+    private TextInputEditText etSearch;
+    private Set<String> blockedUids = new HashSet<>();
 
     @Nullable
     @Override
@@ -46,7 +52,7 @@ public class RoommatesFragment extends Fragment implements RoommateAdapter.OnRoo
         allRoommates = new ArrayList<>();
         filteredRoommates = new ArrayList<>();
 
-        TextInputEditText etSearch = view.findViewById(R.id.etSearchRoommates);
+        etSearch = view.findViewById(R.id.etSearchRoommates);
         tvCount = view.findViewById(R.id.tvCount);
 
         RecyclerView rvRoommates = view.findViewById(R.id.rvRoommates);
@@ -79,11 +85,45 @@ public class RoommatesFragment extends Fragment implements RoommateAdapter.OnRoo
     }
 
     private void loadRoommates(TextInputEditText etSearch) {
+        String currentUid = AuthRepository.getInstance().isUserAuthenticated() ?
+                AuthRepository.getInstance().getCurrentUser().getUid() : null;
+
+        if (currentUid != null) {
+            BlockRepository.getInstance().getBlockedUsers(currentUid, new RepositoryCallback<List<BlockedUser>>() {
+                @Override
+                public void onSuccess(List<BlockedUser> blocked) {
+                    blockedUids.clear();
+                    if (blocked != null) {
+                        for (BlockedUser bu : blocked) {
+                            blockedUids.add(bu.getBlockedUid());
+                        }
+                    }
+                    fetchRoommatesList(etSearch);
+                }
+
+                @Override
+                public void onError(String errorMessage) {
+                    fetchRoommatesList(etSearch);
+                }
+            });
+        } else {
+            fetchRoommatesList(etSearch);
+        }
+    }
+
+    private void fetchRoommatesList(TextInputEditText etSearch) {
         RoommateRepository.getInstance().getRoommates(new RepositoryCallback<List<Roommate>>() {
             @Override
             public void onSuccess(List<Roommate> result) {
-                allRoommates = result != null ? result : new ArrayList<>();
-                filter(etSearch.getText() != null ? etSearch.getText().toString() : "");
+                allRoommates = new ArrayList<>();
+                if (result != null) {
+                    for (Roommate r : result) {
+                        if (!blockedUids.contains(r.getUid())) {
+                            allRoommates.add(r);
+                        }
+                    }
+                }
+                filter(etSearch != null && etSearch.getText() != null ? etSearch.getText().toString() : "");
             }
 
             @Override
@@ -91,6 +131,14 @@ public class RoommatesFragment extends Fragment implements RoommateAdapter.OnRoo
                 updateCount();
             }
         });
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (etSearch != null) {
+            loadRoommates(etSearch);
+        }
     }
 
     private void filter(String query) {

@@ -87,6 +87,29 @@ public class PropertyRepository {
         }
     }
 
+    public void getPropertiesByOwner(String ownerId, RepositoryCallback<List<Property>> callback) {
+        try {
+            FirebaseFirestore db = FirebaseFirestore.getInstance();
+            db.collection("properties")
+                    .whereEqualTo("ownerId", ownerId)
+                    .get()
+                    .addOnSuccessListener(snapshots -> {
+                        List<Property> list = new ArrayList<>();
+                        for (QueryDocumentSnapshot doc : snapshots) {
+                            Property p = doc.toObject(Property.class);
+                            if (p != null) {
+                                p.setId(doc.getId());
+                                list.add(p);
+                            }
+                        }
+                        callback.onSuccess(list);
+                    })
+                    .addOnFailureListener(e -> callback.onSuccess(new ArrayList<>()));
+        } catch (Exception e) {
+            callback.onSuccess(new ArrayList<>());
+        }
+    }
+
     public void getFavoritePropertyIds(String uid, RepositoryCallback<List<String>> callback) {
         try {
             FirebaseFirestore db = FirebaseFirestore.getInstance();

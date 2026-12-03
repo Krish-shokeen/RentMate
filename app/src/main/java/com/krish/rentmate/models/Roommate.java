@@ -10,6 +10,7 @@ public class Roommate implements Serializable {
     private String name;
     private int age;
     private String college;
+    private boolean collegeVerified;
     private String occupation;
     private String preferredLocation;
     private int minBudget;
@@ -61,6 +62,9 @@ public class Roommate implements Serializable {
 
     public String getCollege() { return college; }
     public void setCollege(String college) { this.college = college; }
+
+    public boolean isCollegeVerified() { return collegeVerified; }
+    public void setCollegeVerified(boolean collegeVerified) { this.collegeVerified = collegeVerified; }
 
     public String getOccupation() { return occupation; }
     public void setOccupation(String occupation) { this.occupation = occupation; }

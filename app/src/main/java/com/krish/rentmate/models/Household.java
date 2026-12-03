@@ -10,6 +10,7 @@ public class Household implements Serializable {
     private String householdId;
     private String propertyId;
     private String name;
+    private String inviteCode;
     private List<String> memberIds;
     private Map<String, String> memberNames;
     private String createdBy;
@@ -42,6 +43,9 @@ public class Household implements Serializable {
 
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
+
+    public String getInviteCode() { return inviteCode; }
+    public void setInviteCode(String inviteCode) { this.inviteCode = inviteCode; }
 
     public List<String> getMemberIds() { return memberIds; }
     public void setMemberIds(List<String> memberIds) { this.memberIds = memberIds; }
